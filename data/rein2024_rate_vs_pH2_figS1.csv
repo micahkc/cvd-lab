@@ -1,0 +1,11 @@
+T_K,pH2_mbar,growth_rate_um_per_s,errbar_um_per_s,digitization_uncertainty_pH2_mbar,digitization_uncertainty_um_per_s,note
+1368,5.18,4.00,0.48,0.05,0.05,
+1368,9.64,5.31,0.65,0.05,0.05,pCH4/pH2 = 0.19 stated in SI text for the maximum at 9.65 mbar
+1368,13.94,2.12,,0.05,0.05,
+1416,5.18,8.00,0.95,0.05,0.05,
+1416,9.64,10.79,1.27,0.05,0.05,pCH4/pH2 = 0.19 stated in SI text for the maximum at 9.65 mbar
+1416,13.96,7.00,0.88,0.05,0.05,
+1456,5.19,15.19,1.84,0.05,0.05,
+1456,9.65,20.37,2.45,0.05,0.05,pCH4/pH2 = 0.19 stated in SI text for the maximum at 9.65 mbar
+1456,13.96,15.98,1.94,0.05,0.05,
+1456,0.01,-0.02,,0.05,0.05,pH2 = 0 (no H2); other temperatures overlap at ~0

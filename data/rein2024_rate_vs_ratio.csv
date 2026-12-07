@@ -1,0 +1,63 @@
+T_K,pCH4_pH2_1e-2,pCH4_mbar_assuming_pH2_18.18mbar,growth_rate_um_per_s,errbar_um_per_s,errbar_status,digitization_uncertainty_um_per_s,source,crosscheck_fig4a_um_per_s
+1368,0.00,0.0000,-0.118,,smaller than marker (not resolved),0.0006,Fig. S10 (etch rate; sign set negative),
+1368,0.18,0.0327,-0.013,0.062,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),
+1368,0.36,0.0654,0.098,0.050,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),
+1368,0.54,0.0982,0.198,0.051,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),
+1368,0.73,0.1327,0.359,0.080,cross-checked vs Fig.4a,0.006,Fig. 4b (auto x-errorbar row),0.365
+1368,0.91,0.1654,0.482,0.232,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),0.481
+1368,1.09,0.1982,0.616,0.180,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),0.620
+1368,1.27,0.2309,0.731,0.115,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),0.736
+1368,1.45,0.2636,0.846,0.048,cross-checked vs Fig.4a,0.006,Fig. 4b (auto x-errorbar row),0.852
+1368,1.63,0.2963,0.931,0.132,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),0.933
+1368,1.81,0.3291,1.000,0.064,cross-checked vs Fig.4a,0.006,Fig. 4b (auto x-errorbar row),1.003
+1368,2.72,0.4945,1.281,0.064,auto symmetric caps (Fig.4a),0.020,Fig. 4a (template match),1.281
+1399,0.00,0.0000,-0.160,,smaller than marker (not resolved),0.0008,Fig. S10 (etch rate; sign set negative),-0.147
+1399,0.18,0.0327,-0.021,0.050,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),
+1399,0.36,0.0654,0.132,,not extracted,0.006,Fig. 4b (auto x-errorbar row),
+1399,0.54,0.0982,0.232,0.061,unverified (overlapping bars),0.010,Fig. 4b (manual (zoomed crop)),0.224
+1399,0.73,0.1327,0.436,0.047,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),
+1399,0.91,0.1654,0.612,0.059,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),0.607
+1399,1.09,0.1982,0.770,0.216,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),0.758
+1399,1.27,0.2309,0.846,0.141,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),0.850
+1399,1.45,0.2636,1.054,0.066,cross-checked vs Fig.4a,0.006,Fig. 4b (auto x-errorbar row),1.059
+1399,1.81,0.3291,1.246,0.070,from Fig.4a only (unverified),0.006,Fig. 4b (auto x-errorbar row),1.256
+1399,2.72,0.4945,1.662,0.064,auto symmetric caps (Fig.4a),0.020,Fig. 4a (template match),1.662
+1416,0.00,0.0000,-0.225,,smaller than marker (not resolved),0.0011,Fig. S10 (etch rate; sign set negative),
+1416,0.18,0.0327,-0.048,0.075,unverified (overlapping bars),0.010,Fig. 4b (manual (zoomed crop)),
+1416,0.36,0.0654,0.140,0.078,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),
+1416,0.54,0.0982,0.307,0.284,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),
+1416,0.73,0.1327,0.455,0.050,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),0.455
+1416,0.91,0.1654,0.704,0.199,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),
+1416,1.09,0.1982,0.846,0.055,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),0.849
+1416,1.27,0.2309,1.144,0.282,cross-checked vs Fig.4a,0.006,Fig. 4b (auto x-errorbar row),1.139
+1416,1.45,0.2636,1.307,0.145,cross-checked vs Fig.4a,0.006,Fig. 4b (auto x-errorbar row),1.302
+1416,1.63,0.2963,1.545,0.128,cross-checked vs Fig.4a,0.006,Fig. 4b (auto x-errorbar row),1.545
+1416,1.81,0.3291,1.603,0.089,cross-checked vs Fig.4a,0.006,Fig. 4b (auto x-errorbar row),1.603
+1416,2.17,0.3945,2.078,1.270,manual cap rows (Fig. 4a),0.050,Fig. 4a (template match),2.078
+1416,2.72,0.4945,2.218,0.093,auto symmetric caps (Fig.4a),0.020,Fig. 4a (template match),2.218
+1433,0.00,0.0000,-0.256,,smaller than marker (not resolved),0.0012,Fig. S10 (etch rate; sign set negative),
+1433,0.18,0.0327,-0.052,,not extracted,0.010,Fig. 4b (manual (zoomed crop)),
+1433,0.36,0.0654,0.123,,not extracted,0.010,Fig. 4b (manual (zoomed crop)),
+1433,0.54,0.0982,0.324,0.052,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),
+1433,0.73,0.1327,0.612,0.086,cross-checked vs Fig.4a,0.006,Fig. 4b (auto x-errorbar row),0.611
+1433,0.91,0.1654,0.766,,not extracted,0.006,Fig. 4b (auto x-errorbar row),0.761
+1433,1.09,0.1982,0.954,0.174,from Fig.4a only (unverified),0.006,Fig. 4b (auto x-errorbar row),0.958
+1433,1.27,0.2309,1.284,,not extracted,0.006,Fig. 4b (auto x-errorbar row),1.283
+1433,1.45,0.2636,1.461,0.068,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),1.457
+1433,1.63,0.2963,1.706,0.068,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),1.712
+1433,1.81,0.3291,1.860,0.099,from Fig.4a only (unverified),0.006,Fig. 4b (auto x-errorbar row),1.863
+1433,2.17,0.3945,2.628,0.722,manual; upper half only (lower cap hidden),0.050,Fig. 4a (template match),2.628
+1433,2.72,0.4945,3.022,0.180,auto symmetric caps (Fig.4a),0.020,Fig. 4a (template match),3.022
+1456,0.00,0.0000,-0.324,,smaller than marker (not resolved),0.0015,Fig. S10 (etch rate; sign set negative),-0.325
+1456,0.18,0.0327,-0.140,0.108,cross-checked vs Fig.4a,0.006,Fig. 4b (auto x-errorbar row),-0.139
+1456,0.36,0.0654,0.083,0.053,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),0.081
+1456,0.54,0.0982,0.397,,not extracted,0.006,Fig. 4b (auto x-errorbar row),0.394
+1456,0.73,0.1327,0.739,0.069,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),0.742
+1456,0.91,0.1654,1.000,0.089,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),0.997
+1456,1.09,0.1982,1.388,0.071,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),1.391
+1456,1.27,0.2309,1.724,0.075,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),1.716
+1456,1.45,0.2636,1.933,0.064,unverified (overlapping bars),0.006,Fig. 4b (auto x-errorbar row),1.925
+1456,1.63,0.2963,2.436,0.123,cross-checked vs Fig.4a,0.006,Fig. 4b (auto x-errorbar row),2.435
+1456,1.81,0.3291,2.658,0.098,cross-checked vs Fig.4a,0.006,Fig. 4b (auto x-errorbar row),2.655
+1456,2.17,0.3945,2.945,1.267,manual cap rows (Fig. 4a),0.050,Fig. 4a (template match),2.945
+1456,2.72,0.4945,3.409,0.243,auto symmetric caps (Fig.4a),0.020,Fig. 4a (template match),3.409

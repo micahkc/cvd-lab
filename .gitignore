@@ -1,0 +1,7 @@
+node_modules/
+dist/
+public/rumoca/
+src/generated/
+src/vendor/
+ref/
+data/raw/

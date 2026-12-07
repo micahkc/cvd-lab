@@ -1,0 +1,28 @@
+{
+  "name": "cvd-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "CVD Lab: browser-native digital twin of a graphene CVD tube furnace, built in Modelica with Rumoca",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "node scripts/build-model-bundle.mjs && tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "models": "node scripts/build-model-bundle.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "benchmark": "node scripts/benchmark.mjs"
+  },
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@cognipilot/rumoca": "^0.10.3",
+    "monaco-editor": "^0.55.1",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.60.0",
+    "@types/node": "^24.10.0",
+    "@types/three": "^0.180.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.6"
+  }
+}

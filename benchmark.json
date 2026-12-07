@@ -1,0 +1,121 @@
+{
+  "compiler": {
+    "package": "@cognipilot/rumoca",
+    "version": "0.10.3",
+    "commit": "bc93cff7f7a4"
+  },
+  "inputs": {
+    "data/rein2024_rate_vs_ratio.csv": "9171d6aecb523e0351bc7ce8cbe2def04a3b5d4eb03f288a5bd161788f8e2221",
+    "models": "e527b70808bbc1b00350c43385103f3f80e1cfde2b54f9a9bd08d96ca72d40d5"
+  },
+  "dataset": "Rein et al., ACS Nano 18, 12503 (2024): lateral growth rate vs pCH4/pH2, Fig. 4 + Fig. S10, digitized",
+  "split": {
+    "calibration": "1368, 1416, 1456 K (38 points)",
+    "heldOut": "1399, 1433 K (24 points)"
+  },
+  "rmsUmPerS": [
+    {
+      "variant": "Physics prior",
+      "note": "DFT/ML-potential barriers (Rein SI Table S3); 1 anchor point + reported zero-growth ratio",
+      "cal": 0.1606336591433702,
+      "held": 0.1598018996207302
+    },
+    {
+      "variant": "Calibrated",
+      "note": "Ev, Eeq and two prefactors fitted by Adam (pullback gradient) at 1368/1416/1456 K",
+      "cal": 0.12196163472857238,
+      "held": 0.11289469390947217
+    },
+    {
+      "variant": "Hybrid",
+      "note": "Calibrated physics + 6-unit residual network trained by Adam on the same points",
+      "cal": 0.026247746035052717,
+      "held": 0.11323156525126027
+    }
+  ],
+  "quantities": [
+    {
+      "quantity": "Growth activation energy E_gr [eV]",
+      "model": 1.9253898122811066,
+      "experiment": 1.9,
+      "expUnc": 0.3,
+      "role": "derived from the calibrated fit; the paper value is its own fit to the same data"
+    },
+    {
+      "quantity": "Etching activation energy E_et [eV]",
+      "model": 2.797216947073963,
+      "experiment": 2,
+      "expUnc": 0.1,
+      "role": "derived (Ev + Eeq); miss: the linear law trades etching accuracy for the high-ratio saturation"
+    }
+  ],
+  "gradientCheck": {
+    "rateLossMaxRelErr": 5.385261157031061e-10,
+    "hybridLossMaxRelErr": 1.4727611988839276e-9,
+    "recipeObjectiveMaxRelErr": 1.7815584750181552e-10
+  },
+  "recipeDesign": {
+    "goal": {
+      "covTarget": 0.99,
+      "dTarget": 200
+    },
+    "passes": [
+      {
+        "pass": 1,
+        "targets": {
+          "covTarget": 0.99,
+          "dTarget": 200
+        },
+        "best": {
+          "T": 1333.15,
+          "FCH4": 0.4967356308496462,
+          "tGrowth": 55.58004280592551,
+          "cov": 0.9900914232803419,
+          "d": 200.0102083169737
+        },
+        "twin": {
+          "cov": 0.9792550254000896,
+          "d": 192.65116797981358,
+          "foilT": 1325.9051298037234
+        },
+        "optMs": 3325.154205,
+        "twinMs": 10331.959507
+      },
+      {
+        "pass": 2,
+        "targets": {
+          "covTarget": 0.9957983997963298,
+          "dTarget": 207.6291590622035
+        },
+        "best": {
+          "T": 1333.15,
+          "FCH4": 0.4099430150905392,
+          "tGrowth": 76.97680146709301,
+          "cov": 0.9958370664800276,
+          "d": 207.5826896013953
+        },
+        "twin": {
+          "cov": 0.989705227060746,
+          "d": 200.4849364941948,
+          "foilT": 1326.0482738851044
+        },
+        "optMs": 3232.7236940000003,
+        "twinMs": 10826.378787000001
+      }
+    ],
+    "met": true
+  },
+  "calibratedTheta": [
+    10.621920307405182,
+    1.9253898122811066,
+    0.35463461275096275,
+    0.8718271347928561,
+    1,
+    14.33,
+    4,
+    2,
+    -3.82,
+    1.3,
+    0.3333
+  ]
+}

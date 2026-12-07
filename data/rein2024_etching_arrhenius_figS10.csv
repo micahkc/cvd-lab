@@ -1,0 +1,6 @@
+T_nominal_K,invT_digitized_1e-4_per_K,invT_errbar_halfwidth_1e-4_per_K,etch_rate_um_per_s,etch_rate_alt_reading_um_per_s,etch_rate_errbar_um_per_s,digitization_uncertainty_um_per_s
+1456,6.8676,0.0298,0.3235,0.3248,,0.0015
+1433,6.9775,0.0305,0.2563,0.2585,,0.0012
+1416,7.0611,0.0317,0.2246,0.2271,,0.0011
+1399,7.1458,0.0309,0.1597,0.1625,,0.0008
+1368,7.3095,0.0344,0.1183,0.1211,,0.0006

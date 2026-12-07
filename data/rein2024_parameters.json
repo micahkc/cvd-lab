@@ -1,0 +1,96 @@
+{
+  "source": {
+    "citation": "V. Rein, H. Gao, H. H. Heenen, et al., 'Operando Characterization and Molecular Simulations Reveal the Growth Kinetics of Graphene on Liquid Copper During Chemical Vapor Deposition', ACS Nano 18(19), 12503-12511 (2024)",
+    "doi": "10.1021/acsnano.4c02070",
+    "main_text_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11100484/",
+    "si_url": "https://pubs.acs.org/doi/suppl/10.1021/acsnano.4c02070/suppl_file/nn4c02070_si_001.pdf (obtained via Europe PMC supplementaryFiles service; raw/rein2024/epmc_suppl/nn4c02070_si_001.pdf)",
+    "license": "CC-BY 4.0"
+  },
+  "reactor_conditions": {
+    "total_pressure_mbar": 200,
+    "Ar_flow_sccm": 200,
+    "H2_flow_sccm": 20,
+    "default_pH2_mbar": 18.18,
+    "CH4_source": "2% CH4 in Ar (5% CH4 in Ar for the extended range / Fig. S1)",
+    "CH4_mixture_flow_sccm_range": [0, 26],
+    "pCH4_pH2_range": [0, 0.0272],
+    "temperatures_K": [1368, 1399, 1416, 1433, 1456],
+    "temperature_uncertainty_K": 5,
+    "substrate": "molten Cu (99.9976% foil, Advent) on W disk; pre-conditioned by melting/etching in 9% H2/91% Ar at ~1370 K for a few hours",
+    "imaging": "radiation-mode optical microscopy, CMOS camera, 0.5 Hz frame rate; R_eff = 2A/L, pixel size 4 um",
+    "quotes": [
+      {"text": "Argon and hydrogen were constantly flown during operation with flows of 200 and 20 sccm, respectively. The total pressure in the reactor was kept at 200 mbar. We then proceeded with the growth of graphene using a 2% gas mixture of methane in argon as the gas precursor. We varied its flow between 0 and 26 sccm, corresponding to partial pressure ratios pCH4/pH2 between 0 and 2.72 x 10-2.", "location": "Main text, Methods - Experimental Details"},
+      {"text": "The graphene was grown on molten copper at the following temperatures, T: 1368, 1399, 1416, 1433, and 1456 K, with an uncertainty of 5 K.", "location": "Main text, Methods - Experimental Details"},
+      {"text": "the default value of 18.18 mbar (as in the base gas mixture of 200 sccm of Ar and 20 sccm of H2)", "location": "SI p. S2, 'Role of hydrogen'"},
+      {"text": "the partial pressure ratio pCH4/pH2 is only varied by varying the partial pressure of pCH4 at constant default pH2", "location": "Main text, 'Procedure and Quality Control'"}
+    ]
+  },
+  "experimental_kinetics": {
+    "E_etch_apparent_eV": {"value": 2.0, "uncertainty": 0.1, "quote": "With the determined b and Eet = 2.0 +/- 0.1 eV, we then fit the data points from the linear pCH4/pH2 range (between 0.18-1.81 x 102) in Figure 4b to eq 2 to obtain Egr = 1.9 +/- 0.3 eV.", "location": "Main text, 'Apparent Activation Energies' (eq 2); also SI Figure S10 caption", "note": "'x 102' is a typo in the published text for x 10^-2"},
+    "E_growth_apparent_eV": {"value": 1.9, "uncertainty": 0.3, "location": "Main text, 'Apparent Activation Energies'; Fig. 4b legend 'E_gr = 1.9+/-0.3 eV'"},
+    "rate_law_eq2": {"form": "GR = a*exp(-E_gr/(k*T)) - b*exp(-E_et/(k*T))", "k_as_printed": "8.63e-5 eV K-1 atom-1", "note": "a, b numeric values are NOT reported; b and E_et were fitted to the pCH4 = 0 (pure etching) data of Fig. S10. Our own refit of the digitized data is in PROVENANCE.md (not a reported value).", "location": "Main text eq 2"},
+    "zero_growth_ratio": {"value": 0.0027, "quote": "toward lower partial pressure ratios a zero growth rate is reached at pCH4/pH2 ~ 0.27 x 10-2", "location": "Main text, 'Apparent Activation Energies'"},
+    "linear_regime": {"quote": "up to some critical value of pCH4/pH2 ~ 1.45-1.81 x 10-2 (the value increases with T), the growth rates are found to increase almost linearly with pCH4/pH2 at all T. Above pCH4/pH2 = 1.63 x 10-2, this evolution with pressure saturates toward lower rate values", "location": "Main text, 'Apparent Activation Energies'"},
+    "growth_mode": {"quote": "The fact that Reff increases at a constant rate across a wide range of flake sizes (ranging from 15 um up to 1.6 mm in diameter) suggests that growth takes place in an attachment-limited (also called reaction- or edge-kinetics-limited) regime.", "location": "Main text, 'Growth Rates'"},
+    "H2_dependence": {"quote": "The growth rates reach the maximum around pH2 = 9.65 mbar, corresponding to a CH4/H2 ratio of 0.19, and then decline with the decrease of pH2 to zero.", "location": "SI p. S2, Figure S1"},
+    "solid_Cu_comparison_eV": {"value": [2.3, 2.6], "quote": "slightly lower than the values of 2.3-2.6 eV that were previously estimated for solid copper, yet without considering an adversary etching process", "location": "Main text, 'Apparent Activation Energies'"}
+  },
+  "computed_free_energy_barriers": {
+    "method": "Umbrella sampling with a moment tensor potential (MTP) trained to PBE+MBD DFT (FHI-aims), liquid Cu, NVT at 1370 K, 48 windows x 2 ns (dimer-ZZ-open: 18 x 1 ns); fully dehydrogenated C species and graphene edges. Corrected values follow Dietschreit et al. (TST-compatible correction; lambda = 0.1925 A).",
+    "temperature_K": 1370,
+    "units": "eV (free energy barriers)",
+    "main_text_values_eV": {
+      "monomer_ZZ_attachment": 1.51, "monomer_ZZ_detachment": 1.87,
+      "dimer_ZZ_attachment": 1.38, "dimer_ZZ_detachment": 1.99,
+      "dimer_formation_from_monomers": 1.44,
+      "dimer_vs_2_monomer_free_energy_difference": 0.3,
+      "five_ring_opening": 1.35,
+      "quotes": [
+        {"text": "revealing attachment and detachment barriers of 1.51 and 1.87 eV for the monomer and 1.38 and 1.99 eV for the dimer, respectively. Essentially, identical values and free energy profiles are obtained for the armchair edge (Figures S14 and S15 and Table S1).", "location": "Main text, 'Free-Energy Simulations and Microkinetic Model'; Figure 5a,b"},
+        {"text": "we compute the carbon dimer state to be only moderately more favorable by a free-energy difference of ~0.3 eV (as compared to ~0.8 eV at solid Cu(111)) and the free energy barrier for dimer formation to be as high as 1.44 eV.", "location": "Main text, same section; Figure 5c"},
+        {"text": "the liquid Cu surface facilitates a ring-opening process with a barrier of 1.35 eV (SI, Figures S18 and S19, as well as Tables S2 and S3)", "location": "Main text, same section", "note": "SI Table S2 gives 1.39 (uncorrected) and Table S3 gives 1.37 (corrected) for opening; 1.35 in main text does not exactly match either"}
+      ]
+    },
+    "table_S1_uncorrected_eV": {
+      "location": "SI p. S13, Table S1 'Free-energy barriers for different carbon species and graphene edge.' columns: Attachment/Association, Detachment/Dissociation",
+      "mono-ZZ": [1.35, 1.89], "dimer-ZZ": [1.22, 2.04], "mono-AC": [1.38, 1.75], "dimer-AC": [1.27, 2.35],
+      "mono-dimer": [1.17, 1.78], "mono-ZZ (small cell)": [1.30, 1.89], "mono-ZZ (large cell)": [1.37, 1.86]
+    },
+    "table_S2_eV": {"location": "SI p. S13, Table S2 (5-ring on zigzag edge)", "dimer-ZZ-open": {"open": 1.39, "close": 0.74}},
+    "table_S3_uncorrected_corrected_eV": {
+      "location": "SI p. S14, Table S3 'Activation energies with and without correction.' Column 1 = Attachment or Dissociation(sic; association) or Closed; column 2 = Detachment or Dissociation or Open; each as [uncorrected, corrected]",
+      "mono-ZZ": {"attach": [1.35, 1.51], "detach": [1.89, 1.87]},
+      "dimer-ZZ": {"attach": [1.22, 1.38], "detach": [2.04, 1.99]},
+      "mono-AC": {"attach": [1.38, 1.54], "detach": [1.75, 1.72]},
+      "dimer-AC": {"attach": [1.27, 1.43], "detach": [2.35, 2.31]},
+      "mono-dimer": {"association": [1.17, 1.44], "dissociation": [1.78, 1.73]},
+      "dimer-ZZ-open": {"closed": [0.74, 0.79], "open": [1.39, 1.37]},
+      "mono-ZZ (small cell)": {"attach": [1.30, 1.46], "detach": [1.90, 1.89]},
+      "mono-ZZ (large cell)": {"attach": [1.37, 1.53], "detach": [1.86, 1.84]},
+      "note": "Table S1 lists mono-ZZ(small cell) detachment as 1.89 while Table S3 lists 1.90 uncorrected; reproduced as printed."
+    },
+    "MTP_accuracy": {"train_force_RMSE_eV_per_A": 0.100, "test_force_RMSE_eV_per_A": 0.110, "MTP_vs_spinpolarized_PBE_MBD": {"energy_RMSE_meV_per_atom": 4.5, "force_RMSE_eV_per_A": 0.098}, "location": "SI p. S9 (Fig. S13) and p. S14-S15 (Fig. S21)"}
+  },
+  "microkinetic_model": {
+    "location": "SI pp. S16-S19, 'Microkinetic model of competing carbon monomer and dimer attachment'; Figures S23, S24",
+    "reactions": ["(1) CH4(g) + * -> C* + 2H2 (irreversible, effective barrier dG_CH4-ads = free parameter)", "(2) C* + C* <-> C2* + *", "(3) C* <-> Gr(g) + *", "(4) C2* <-> Gr(g) + *"],
+    "rate_constants": "k_ij = (k_B T / h) * exp(-dG_ij / (k_B T)), using corrected ZZ-edge barriers from Table S3",
+    "free_parameters": {
+      "dG_CH4_ads_eV": "scanned; agreement with E_gr = 1.9+/-0.3 eV for 1.5-2.2 eV (main text) where methane adsorption is the major RDS (DRC > 0.75)",
+      "f_attachment": "attachment-probability scaling factor, scanned 1 to 0.001; authors estimate f_attachment <= 0.01; Fig. S24 right uses f_attachment = 0.01"
+    },
+    "conditions_used": {"T_range_K": [1380, 1450], "pCH4_atm": [3.16e-5, 3.95e-4], "pH2_atm": 1.58e-2, "Fig_S23_conditions": "T = 1380 K, pCH4 = 0.032 mbar", "solver": "CatMAP steady state"},
+    "conclusions": [
+      {"text": "we obtain complete agreement with the measured apparent activation barrier for growth Egr when we assume high barriers for methane dissociation in the range 1.5-2.2 eV ... we then indeed find the kinetics to be only partially governed by precursor attachment (<25%, according to a degree-of-rate-control analysis)", "location": "Main text"},
+      {"text": "The contribution of dimer attachment to the graphene flake growth predicted by the microkinetic model is only on the order of 10% (Figure S23)", "location": "Main text"},
+      {"text": "the graphene growth mechanism is most likely of mixed influence (e.g., 80% methane adsorption/activation and 20% attachment limitation)", "location": "SI p. S19"},
+      {"text": "our analysis in Figure S24 still yields dG_app of 1.4-1.6 eV at dG_CH4-ads = 0", "location": "SI p. S19"}
+    ]
+  },
+  "not_reported": [
+    "Numeric pre-exponential factors a(pCH4/pH2) and b of eq 2",
+    "Numeric tables of growth rates (only figures); see digitized CSVs",
+    "No data-availability statement, Zenodo or figshare deposit found (PMC 'Associated Data' lists only the SI PDF and two AVI movies)"
+  ],
+  "preprint_discrepancy_note": "arXiv:2305.18331v1 (2023) reported different values (e.g., attachment/detachment barriers 1.71+/-0.15 and 2.09+/-0.02 eV; Fig. 4 growth rates ~25% higher; Fig. 4b (H2 dependence) up to ~25 um/s vs ~20 um/s in the published SI Fig. S1). The published ACS Nano / arXiv v4 values are used throughout."
+}
