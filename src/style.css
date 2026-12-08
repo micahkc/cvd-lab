@@ -200,7 +200,7 @@ table.runs tr.hit td { background: #0f2a17; }
 .dl { display: grid; grid-template-columns: 300px 1fr; gap: 12px; align-items: center; }
 .dl button, .dl .button { text-align: left; }
 .diagram { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 8px; overflow-x: auto; }
-.diagram svg { min-width: 680px; display: block; }
+.diagram svg { display: block; }
 .diagram .node rect { fill: var(--surface-2); stroke-width: 1.5; }
 .diagram .node { cursor: pointer; }
 .diagram .node:hover rect, .diagram .node:focus rect { fill: #2a2d33; }
@@ -271,3 +271,15 @@ button.simulate { min-width: 130px; padding: 9px 18px; font-size: 14px; font-wei
 .stepper a[aria-current=true].done i { background: #fff; border-color: #fff; }
 .stepper a[aria-current=true].done i::after { color: var(--series-1); }
 .stepper a[aria-current=true].modified::after { color: #fff; }
+
+/* ① Model: intro across the top, diagram at full width, instance details under it */
+.step[data-step="model"] { grid-template-columns: minmax(0, 1fr); }
+.step[data-step="model"] > .controls { position: static; min-height: 0; }
+.step[data-step="model"] .legend-list { flex-direction: row; flex-wrap: wrap; gap: 4px 18px; }
+.step[data-step="model"] > .controls .actions { margin-top: 0; padding-top: 0; }
+.diagram .node.selected rect { stroke-width: 3; fill: #2a2d33; }
+.diagram .node.sibling rect { stroke-dasharray: 4 3; stroke-width: 2; }
+.diagram .edge-label { paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; }
+.node-info { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+.node-info p { margin: 0 0 6px; }
+.node-info pre { margin: 0 0 6px; padding: 8px 10px; background: var(--surface-2); border-radius: 6px; font-size: 12px; overflow-x: auto; }

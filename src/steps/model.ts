@@ -3,7 +3,7 @@
 import {$, sources} from '../app';
 import {openSource} from '../source-pane';
 
-interface Comp { name: string; type: string }
+interface Comp { name: string; type: string; decl: string; uses: string[] }
 interface Edge { from: string; to: string; label: string; kind: 'signal' | 'connect' }
 
 /** Components and couplings of the TubeCVD model body. */
@@ -14,12 +14,20 @@ export function parseTwin(src: string): {comps: Comp[]; edges: Edge[]} {
     const type = m[1];
     for (const part of m[2].split(/,(?![^(]*\))/)) {
       const name = part.trim().match(/^(\w+)/)?.[1];
-      if (name) comps.push({name, type});
+      // what is specific to this instance: its declaration and the equations that mention it
+      const uses = [...body.matchAll(new RegExp(String.raw`^\s*([^\n]*\b${name}\.[^\n]*;)\s*$`, 'gm'))].map(u => u[1].trim()).filter(u => !/^(Control|Furnace|Gas|Kinetics)\./.test(u));
+      if (name) comps.push({name, type, decl: `${type} ${part.trim()};`, uses});
     }
   }
   const names = new Set(comps.map(c => c.name));
   const edges: Edge[] = [];
-  const add = (e: Edge) => { if (e.from !== e.to && !edges.some(x => x.from === e.from && x.to === e.to)) edges.push(e); };
+  // one arrow per pair of components; its label lists every signal on it (e.g. pCH4, pH2)
+  const add = (e: Edge) => {
+    if (e.from === e.to) return;
+    const same = edges.find(x => x.from === e.from && x.to === e.to);
+    if (!same) edges.push(e);
+    else if (!same.label.split(', ').includes(e.label)) same.label += ', ' + e.label;
+  };
   const owners = (expr: string) => [...expr.matchAll(/\b(\w+)\.(\w+)/g)].filter(m => names.has(m[1])).map(m => ({c: m[1], v: m[2]}));
   for (const m of body.matchAll(/connect\(\s*(\w+)\.(\w+)[^,]*,\s*(\w+)\.(\w+)/g)) add({from: m[3], to: m[1], label: 'heat', kind: 'connect'});
   for (const m of body.matchAll(/^\s+([^=\n;]+?)\s=\s([^;]+);/gm)) {
@@ -36,7 +44,7 @@ const LAYOUT: Record<string, [number, number]> = {
   recipe: [0, 2.5], pid1: [1, 0], pid2: [1, 1], pid3: [1, 2], mfcCH4: [1, 3.3], mfcH2: [1, 4.3], mfcAr: [1, 5.3],
   heater1: [2, 0], heater2: [2, 1], heater3: [2, 2], gas: [2, 4.3], furnace: [3, 1], foil: [3, 3.3], growth: [3, 4.8],
 };
-const W = 142, H = 38, GX = 186, GY = 60, PAD = 16;
+const W = 172, H = 38, GX = 250, GY = 62, PAD = 16;
 
 export function renderDiagram() {
   const src = sources()['CVDLab/Examples/package.mo'] ?? '';
@@ -53,22 +61,41 @@ export function renderDiagram() {
     const back = x2 <= x1;
     const d = back ? `M${a.x + W / 2},${a.y + H} C${a.x + W / 2},${a.y + H + 40} ${b.x + W / 2},${b.y + H + 40} ${b.x + W / 2},${b.y + H}`
       : `M${x1},${y1} C${x1 + 50},${y1} ${x2 - 50},${y2} ${x2},${y2}`;
-    const lx = back ? (a.x + b.x) / 2 + W / 2 : (x1 + x2) / 2, ly = back ? Math.max(a.y, b.y) + H + 30 : (y1 + y2) / 2 - 4;
+    // forward arrows: label near the target end, where arrows from one source have fanned apart
+    // (and near the source when several arrows converge on one target)
+    const fanIn = edges.filter(x => x.to === e.to && xy(x.from).x < b.x).length, fanOut = edges.filter(x => x.from === e.from && xy(x.to).x > a.x).length;
+    const t = fanIn > fanOut ? 0.2 : 0.8, u = 1 - t, bez = (p0: number, p1: number, p2: number, p3: number) => u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
+    const lx = back ? (a.x + b.x) / 2 + W / 2 : bez(x1, x1 + 50, x2 - 50, x2) + (t < 0.5 ? 14 : -14), ly = back ? Math.max(a.y, b.y) + H + 30 : bez(y1, y1, y2, y2) - 5;
     return `<path d="${d}" class="edge ${e.kind}" marker-end="url(#arrow)"><title>${e.from} → ${e.to}: ${e.label}</title></path>` +
       `<text x="${lx}" y="${ly}" class="edge-label">${e.label}</text>`;
   }).join('');
   const boxes = comps.map(c => {
     const {x, y} = xy(c.name);
     const pkg = c.type.split('.')[0];
-    return `<g class="node" data-type="${c.type}" tabindex="0" role="button" aria-label="${c.name}: ${c.type}">
+    return `<g class="node" data-type="${c.type}" data-name="${c.name}" tabindex="0" role="button" aria-label="${c.name}: ${c.type}">
       <rect x="${x}" y="${y}" width="${W}" height="${H}" rx="6" style="stroke:${pkgColor[pkg] ?? 'var(--border)'}"/>
       <text x="${x + 10}" y="${y + 16}" class="node-name">${c.name}</text><text x="${x + 10}" y="${y + 30}" class="node-type">${c.type}</text></g>`;
   }).join('');
   $('#diagram').innerHTML = `<svg viewBox="0 0 ${width} ${height + 40}" width="100%" role="img" aria-label="Component diagram of Examples.TubeCVD">
     <defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="var(--text-secondary)"/></marker></defs>
     ${lines}${boxes}</svg>`;
+  const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const info = (c: Comp) => {
+    const same = comps.filter(x => x.type === c.type).map(x => x.name);
+    for (const n of $('#diagram').querySelectorAll<SVGGElement>('.node')) {
+      n.classList.toggle('selected', n.dataset.name === c.name);
+      n.classList.toggle('sibling', n.dataset.name !== c.name && n.dataset.type === c.type);
+    }
+    $('#node-info').innerHTML =
+      `<p><b>${c.name}</b> is ${same.length > 1 ? `one of ${same.length} copies of the block <code>${c.type}</code> (${same.join(', ')}). They share one definition, so the code pane shows the same block for each. What differs is how each copy is wired into the twin:` : `the twin's <code>${c.type}</code>, now open in the code pane. It is wired into the twin like this:`}</p>` +
+      `<pre>${esc([c.decl, ...c.uses].join('\n'))}</pre>` +
+      `<p class="hint">These lines are in <button class="linkish" id="open-twin">Examples.TubeCVD</button>; the block itself is <button class="linkish" id="open-class">${c.type}</button>.</p>`;
+    $('#open-twin').addEventListener('click', () => openSource('Examples.TubeCVD'));
+    $('#node-info').scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    $('#open-class').addEventListener('click', () => openSource(c.type));
+  };
   for (const g of $('#diagram').querySelectorAll<SVGGElement>('.node')) {
-    const open = () => openSource(g.dataset.type!);
+    const open = () => { openSource(g.dataset.type!); info(comps.find(c => c.name === g.dataset.name)!); };
     g.addEventListener('click', open);
     g.addEventListener('keydown', e => { if ((e as KeyboardEvent).key === 'Enter') open(); });
   }
