@@ -13,8 +13,8 @@ export const STEP_FILES: Record<string, string[]> = {
   export: ['Control', 'Examples'],
 };
 /** Where the source pane opens for each step. */
-export const STEP_SOURCE: Record<string, string> = {
-  model: 'Examples.StandardRecipe', simulate: 'Furnace.TubeFurnace', compare: 'Validation.ValidateKinetics',
+export const STEP_SOURCE: Record<string, string | undefined> = {
+  model: 'Examples.StandardRecipe', compare: 'Validation.ValidateKinetics',
   calibrate: 'Learning.rateLoss', learn: 'Surrogate.mlp', design: 'Surrogate.acquire', export: 'Control.ZonePID',
 };
 
@@ -75,7 +75,8 @@ export function initSourcePane(currentStep: () => string, rerun: () => void) {
     $('#workspace').classList.toggle('source-collapsed', now);
     $('#source-toggle').setAttribute('aria-expanded', String(!now));
     localStorage.setItem('cvd-lab-source', now ? 'collapsed' : 'open');
-    if (!now) await openSource(STEP_SOURCE[currentStep()]);
+    const cls = STEP_SOURCE[currentStep()];
+    if (!now && cls) await openSource(cls);
     window.dispatchEvent(new Event('resize'));
   });
   $('#rerun').addEventListener('click', rerun);

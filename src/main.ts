@@ -29,7 +29,10 @@ function show(s: string) {
   if (slot) slot.append($('#validation'));
   $('#validation').hidden = !slot;
   $('#chips').innerHTML = CHIPS[s].map(c => `<span class="chip" ${CHIP_TIPS[c] ? `title="${CHIP_TIPS[c]}"` : ''}>${c}</span>`).join('');
-  openSource(STEP_SOURCE[s]);
+  // Simulate runs the step-① model unchanged, so its source is already shown there; no code pane here
+  const cls = STEP_SOURCE[s];
+  $('#workspace').classList.toggle('no-source', !cls);
+  if (cls) openSource(cls);
   if (s === 'model') renderDiagram();
   window.dispatchEvent(new Event('resize'));
 }
