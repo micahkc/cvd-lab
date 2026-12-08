@@ -46,7 +46,7 @@ export function selectRecipe(model: string, keepForm = false) {
   project.experiment = model;
   base = recipeValues(model);
   if (!keepForm) for (const [k, v] of Object.entries(base)) setRecipeField(k, v);
-  if (location.hash === '#/simulate') openSource(model);
+  if ((location.hash || '#/simulate') === '#/simulate') openSource(model);
   renderRecipeState();
 }
 

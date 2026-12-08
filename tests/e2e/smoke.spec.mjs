@@ -6,7 +6,8 @@ test('simulate, then calibrate: the page compiles and runs Modelica end to end',
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
 
-  await page.goto('#/simulate');
+  await page.goto('./');
+  await expect(page.locator('#stepper a[data-step=simulate]')).toHaveAttribute('aria-current', 'true');
   await expect(page.locator('#version')).toContainText('Rumoca 0.10.3');
   // The furnace runs on load: wait for the run to finish and the coverage chart to fill.
   await expect(page.locator('#summary')).toContainText('%', {timeout: 300_000});

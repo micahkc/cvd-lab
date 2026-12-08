@@ -12,7 +12,7 @@ import {initExport} from './steps/export';
 
 const STEPS = ['model', 'simulate', 'compare', 'calibrate', 'learn', 'design', 'export'];
 const PRIMARY: Record<string, string> = {simulate: '#run', compare: '#replay', calibrate: '#calibrate', learn: '#train', design: '#design'};
-let step = 'model';
+let step = 'simulate';
 
 $('#version').textContent = compilerLabel;
 $('#version').title = `Every run on this page uses ${compilerLabel}, WASM SHA-256 ${bundle.compiler.wasmSha256}; BENCHMARK.md records the same string.`;
@@ -21,7 +21,7 @@ sim.ready.then(r => setStatus(`Rumoca ${r.version} ready`)).catch(e => setStatus
 
 // ---- steps ---------------------------------------------------------------------------------------
 function show(s: string) {
-  if (!STEPS.includes(s)) s = 'model';
+  if (!STEPS.includes(s)) s = 'simulate';
   step = s;
   for (const a of $$<HTMLAnchorElement>('#stepper a')) a.setAttribute('aria-current', String(a.dataset.step === s));
   document.title = `CVD Lab · step ${STEPS.indexOf(s) + 1} of ${STEPS.length}: ${s[0].toUpperCase()}${s.slice(1)}`;
@@ -83,6 +83,6 @@ initExport();
 applyRecipeToForm();
 initSourcePane(() => step, () => { const b = PRIMARY[step] && $<HTMLButtonElement>(PRIMARY[step]); if (b) b.click(); else show(step); });
 renderPipeline();
-show(location.hash.replace(/^#\//, '') || 'model');
+show(location.hash.replace(/^#\//, '') || 'simulate');
 // The furnace runs once in the background so step ② is ready when the user gets there.
 sim.ready.then(() => { if (!done.has('simulate')) runFurnace(); });
