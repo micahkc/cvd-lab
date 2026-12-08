@@ -3,6 +3,8 @@ import {$, $$, C, color, project, sources, sim, setStatus, thetaOverrides, kinet
 import {RunResult, series, times} from '../sim-client';
 import {Chart, Series, fmt} from '../plot';
 import {FurnaceScene} from '../scene';
+import {RECIPES, recipeValues, recipeDescription} from '../recipes';
+import {openSource} from '../source-pane';
 // @ts-ignore shared plain-JS module
 import {twinRun, twinOutputs} from '../surrogate-space.js';
 
@@ -25,10 +27,37 @@ export function recipeInputs(): Record<string, number> {
   for (const el of $$<HTMLInputElement>('[data-p]')) v[el.dataset.p!] = +el.value;
   return v;
 }
-export function setRecipeField(k: string, v: number) { const el = $<HTMLInputElement>(`[data-p="${k}"]`); if (el) el.value = String(v); }
+export function setRecipeField(k: string, v: number) { const el = $<HTMLInputElement>(`[data-p="${k}"]`); if (el) el.value = String(v); renderRecipeState(); }
 
-/** The twin shown in step ①; Simulate always runs it (a failed heater is a zone-health setting under More). */
-export const TWIN_MODEL = 'CVDLab.Examples.StandardRecipe';
+// ---- recipes: each is a model in CVDLab.Examples; the form starts from its values -----------------
+let base: Record<string, number> = {};
+const short = (m: string) => m.replace('CVDLab.', '');
+const FIELD_NAMES: Record<string, string> = {Tgrowth: 'growth T', tGrowth: 'growth time', FCH4Growth: 'CH₄', FH2Growth: 'H₂', ramp: 'ramp', tAnneal: 'anneal time', FH2Anneal: 'anneal H₂', FAr: 'Ar', P: 'pressure'};
+const fieldName = (k: string) => FIELD_NAMES[k] ?? k.replace(/^health(\d)$/, 'zone $1 health').replace(/^dTzone\[(\d)\]$/, 'zone $1 offset');
+
+/** Form fields that differ from the selected recipe's Modelica. */
+function edits(): string[] {
+  const r = recipeInputs();
+  return Object.keys(base).filter(k => r[k] !== undefined && Math.abs(r[k] - base[k]) > 1e-9 * Math.max(1, Math.abs(base[k])));
+}
+
+export function selectRecipe(model: string, keepForm = false) {
+  if (!RECIPES.includes(model)) model = RECIPES[0];
+  project.experiment = model;
+  base = recipeValues(model);
+  if (!keepForm) for (const [k, v] of Object.entries(base)) setRecipeField(k, v);
+  if (location.hash === '#/simulate') openSource(model);
+  renderRecipeState();
+}
+
+function renderRecipeState() {
+  for (const b of $$<HTMLElement>('.recipe-card')) b.setAttribute('aria-checked', String(b.dataset.model === project.experiment));
+  const e = edits();
+  $('#recipe-edits').innerHTML = e.length
+    ? `Changed from <code>${short(project.experiment)}</code>: ${e.map(fieldName).join(', ')} · <button class="linkish" id="reset-recipe">reset</button>`
+    : '';
+  $('#reset-recipe')?.addEventListener('click', () => selectRecipe(project.experiment));
+}
 
 export function modelParameters(r: Record<string, number>): {parameters: Record<string, number>; tEnd: number; tGrowthStart: number} {
   const p: Record<string, number> = {
@@ -75,12 +104,22 @@ export function initSimulate() {
   $('#play').addEventListener('click', () => play());
   $('#scrub').addEventListener('input', e => { play(false); showFrame(+(e.target as HTMLInputElement).value); });
   $('#run').addEventListener('click', runFurnace);
+  $('#recipes').innerHTML = RECIPES.map(m => `<button class="recipe-card" role="radio" data-model="${m}"><b>${m.split('.').at(-1)!.replace(/([a-z])([A-Z])/g, '$1 $2')}</b><span>${recipeDescription(m).replace(/^[^:]*:\s*/, '')}</span></button>`).join('');
+  // Clicking a recipe runs it (stopping a run in progress), so the result shown is always the selected recipe's.
+  for (const b of $$<HTMLButtonElement>('.recipe-card')) b.addEventListener('click', async () => {
+    if (running) { sim.cancel(); await inFlight; }
+    selectRecipe(b.dataset.model!);
+    runFurnace();
+  });
+  for (const el of $$<HTMLInputElement>('[data-p]')) el.addEventListener('input', renderRecipeState);
   requestAnimationFrame(tick);
   refreshKineticsLine();
 }
 
 export function applyRecipeToForm() {
+  selectRecipe(project.experiment);
   for (const el of $$<HTMLInputElement>('[data-p]')) if (project.recipe[el.dataset.p!] !== undefined) el.value = String(project.recipe[el.dataset.p!]);
+  renderRecipeState();
   refreshKineticsLine();
 }
 
@@ -90,28 +129,43 @@ export function refreshKineticsLine() {
     (transferred ? ' <span class="chip warn" title="Fitted on liquid Cu at 200 mbar; the twin is solid Cu at 50 Pa">transferred kinetics</span>' : '');
 }
 
-export async function runFurnace() {
-  if (running) { sim.cancel(); return; }
+let inFlight: Promise<void> | undefined;
+/** Run the selected recipe; while a run is going, this stops it. */
+export function runFurnace(): Promise<void> {
+  if (running) { sim.cancel(); return inFlight ?? Promise.resolve(); }
+  inFlight = runNow();
+  return inFlight;
+}
+
+async function runNow() {
+  // Pick up edits to the recipe's Modelica: fields still at the old recipe value follow the source.
+  const model = project.experiment, now = recipeValues(model);
+  for (const [k, v] of Object.entries(now)) if (!edits().includes(k)) setRecipeField(k, v);
+  base = now; renderRecipeState();
   const r = recipeInputs();
   project.recipe = r;
   const {parameters, tEnd} = modelParameters(r);
+  const changedFields = edits();
+  $('#run-label').innerHTML = `Running <code>${short(model)}</code>${changedFields.length ? ` with your changes (${changedFields.map(fieldName).join(', ')})` : ''}`;
   running = true; $('#run').textContent = 'Stop';
-  setStatus(`Compiling ${TWIN_MODEL.replace('CVDLab.', '')} with Rumoca…`, 'busy');
+  setStatus(`Compiling ${short(model)} with Rumoca…`, 'busy');
   const t0 = performance.now();
   try {
     await sim.ready;
-    furnaceRun = await sim.run(TWIN_MODEL, sources(), {tEnd, frame: 30, parameters, keep: KEEP}, {
+    furnaceRun = await sim.run(model, sources(), {tEnd, frame: 30, parameters, keep: KEEP}, {
       onStart: res => { furnaceRun = res; setStatus(`Compiled in ${(res.compileMs / 1000).toFixed(1)} s · simulating`, 'busy'); },
       onFrames: res => { furnaceRun = res; frameIndex = res.frames.length - 1; renderFurnace(true); },
     });
     const res = furnaceRun;
     setStatus(`Twin ran ${fmt(tEnd / 3600)} h of process in ${((performance.now() - t0) / 1000).toFixed(1)} s (compile ${(res.compileMs / 1000).toFixed(1)} s)`);
+    $('#run-label').innerHTML = $('#run-label').innerHTML.replace(/^Running/, 'Result of');
     frameIndex = 0; renderFurnace(false); play(true);
     markDone('simulate');
     changed();
   } catch (e) {
     const msg = String((e as Error).message ?? e);
     setStatus(msg === 'cancelled' ? 'Stopped' : msg.slice(0, 400), msg === 'cancelled' ? '' : 'error');
+    $('#run-label').innerHTML = $('#run-label').innerHTML.replace(/^Running/, msg === 'cancelled' ? 'Stopped' : 'Failed:');
   } finally { running = false; $('#run').textContent = 'Run'; }
 }
 

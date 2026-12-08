@@ -2,7 +2,7 @@
 // hands its result to the next (calibrated kinetics, trained surrogate, designed recipe).
 import './style.css';
 import {$, $$, bundle, project, setProject, saveProject, clearProject, sim, setStatus, compilerLabel, onChange, CHIPS, CHIP_TIPS, kineticsLabel, surrogate, done} from './app';
-import {initSourcePane, openSource, STEP_SOURCE, reloadEditor} from './source-pane';
+import {initSourcePane, openSource, sourceFor, reloadEditor} from './source-pane';
 import {renderDiagram} from './steps/model';
 import {initSimulate, applyRecipeToForm, runFurnace, recipeInputs, refreshKineticsLine} from './steps/simulate';
 import {initValidate} from './steps/validate';
@@ -29,8 +29,7 @@ function show(s: string) {
   if (slot) slot.append($('#validation'));
   $('#validation').hidden = !slot;
   $('#chips').innerHTML = CHIPS[s].map(c => `<span class="chip" ${CHIP_TIPS[c] ? `title="${CHIP_TIPS[c]}"` : ''}>${c}</span>`).join('');
-  // Simulate runs the step-① model unchanged, so its source is already shown there; no code pane here
-  const cls = STEP_SOURCE[s];
+  const cls = sourceFor(s);
   $('#workspace').classList.toggle('no-source', !cls);
   if (cls) openSource(cls);
   if (s === 'model') renderDiagram();

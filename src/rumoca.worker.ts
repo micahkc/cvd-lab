@@ -84,15 +84,26 @@ function sessionRound(m: Extract<WorkerRequest, {type: 'session-round'}>) {
   post({type: 'session-result', id: m.id, values: m.names.map(n => s.get(n) ?? NaN), runMs: performance.now() - t0});
 }
 
+// Requests that arrive while the WASM is still compiling (e.g. diagnostics from the code pane) wait for
+// it: calling into the bindings before init finishes fails with "wasm is undefined".
+let wasmReady: Promise<void> | undefined;
+
 self.onmessage = async ({data}: MessageEvent<WorkerRequest>) => {
   try {
     if (data.type === 'init') {
-      rumoca = await import(/* @vite-ignore */ `${data.base}rumoca/rumoca_bind_wasm.js`) as Rumoca;
-      await rumoca.default({module_or_path: `${data.base}rumoca/rumoca_bind_wasm_bg.wasm`});
-      post({type: 'ready', version: rumoca.get_version(), commit: rumoca.get_git_commit()});
-    } else if (data.type === 'cancel') {
-      cancelled++;
-    } else if (data.type === 'run') {
+      wasmReady = (async () => {
+        const mod = await import(/* @vite-ignore */ `${data.base}rumoca/rumoca_bind_wasm.js`) as Rumoca;
+        await mod.default({module_or_path: `${data.base}rumoca/rumoca_bind_wasm_bg.wasm`});
+        rumoca = mod;
+      })();
+      await wasmReady;
+      post({type: 'ready', version: rumoca!.get_version(), commit: rumoca!.get_git_commit()});
+      return;
+    }
+    if (data.type === 'cancel') { cancelled++; return; }
+    await wasmReady;
+    if (!rumoca) throw new Error('Rumoca WASM is not loaded');
+    if (data.type === 'run') {
       await run(data);
     } else if (data.type === 'session-open') {
       openSession(data);

@@ -18,6 +18,9 @@ export const STEP_SOURCE: Record<string, string | undefined> = {
   calibrate: 'Learning.rateLoss', learn: 'Surrogate.mlp', design: 'Surrogate.acquire', export: 'Control.ZonePID',
 };
 
+/** The class the source pane shows for a step; Simulate shows the selected recipe. */
+export const sourceFor = (step: string) => step === 'simulate' ? project.experiment : STEP_SOURCE[step];
+
 const fileUses = (path: string, step: string) => STEP_FILES[step].some(k => path === k || path.startsWith(`CVDLab/${k}/`));
 
 type Editor = typeof import('./editor');
@@ -75,7 +78,7 @@ export function initSourcePane(currentStep: () => string, rerun: () => void) {
     $('#workspace').classList.toggle('source-collapsed', now);
     $('#source-toggle').setAttribute('aria-expanded', String(!now));
     localStorage.setItem('cvd-lab-source', now ? 'collapsed' : 'open');
-    const cls = STEP_SOURCE[currentStep()];
+    const cls = sourceFor(currentStep());
     if (!now && cls) await openSource(cls);
     window.dispatchEvent(new Event('resize'));
   });
