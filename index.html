@@ -113,11 +113,11 @@
       <!-- ③ Compare and ④ Calibrate share the validation result -->
       <section class="step" data-step="compare">
         <div class="controls">
+          <p class="lede">Compare checks the twin's growth kinetics against measurements from published experiments. <b>Replay data</b> runs the kinetics, with their uncalibrated starting values (the prior), at each experiment's conditions and plots the prediction (dashed) over the measured points.</p>
           <div class="datasets" role="radiogroup" aria-label="Dataset">
             <label class="dataset"><input type="radio" name="ds" value="rein" checked><b>Rein et al. 2024</b><span>Growth rate on liquid Cu vs CH₄/H₂, 5 temperatures</span></label>
             <label class="dataset"><input type="radio" name="ds" value="li"><b>Li et al. 2010</b><span>Domain size vs time on solid Cu, 2 CH₄ flows</span></label>
           </div>
-          <p class="lede">Compare checks the twin's growth kinetics against measurements from published experiments. <b>Replay data</b> runs the kinetics, with their uncalibrated starting values (the prior), at each experiment's conditions and plots the prediction (dashed) over the measured points.</p>
           <p class="hint">Filled points are used for calibration in ④; hollow points are held out to test it. The table gives the RMS error on each set. Step ④ fits the kinetics to the filled points and adds its own row.</p>
           <button class="linkish" id="show-provenance">Data ▸</button>
           <p class="hint" id="compare-note"></p>
@@ -128,6 +128,7 @@
 
       <section class="step" data-step="calibrate">
         <div class="controls">
+          <p class="lede">Calibrate fits the growth kinetics to the measurements from ③. <b>Calibrate</b> adjusts the kinetic parameters to lower the error on the filled points, then shows the new curve and its error next to the prior's. <b>Use in the twin</b> makes the furnace in ② run with the fitted kinetics.</p>
           <p class="hint" id="calibrate-what"></p>
           <div class="loss-slot" id="loss-slot"></div>
           <p class="hint" id="twin-status"></p>
@@ -149,6 +150,7 @@
       <!-- ⑤ Learn -->
       <section class="step" data-step="learn">
         <div class="controls">
+          <p class="lede">Learn trains a fast stand-in for the twin. <b>Train ensemble</b> fits five small neural networks to 239 stored twin runs, so that coverage and domain size can be predicted from a recipe instantly, without simulating the furnace. The plots compare its predictions with twin runs it has not seen, and the map shows what it predicts across recipes.</p>
           <p class="hint" id="dataset-line"></p>
           <p class="hint" id="learn-status"></p>
           <fieldset><legend>Instant map</legend>
@@ -177,6 +179,7 @@
       <!-- ⑥ Design -->
       <section class="step" data-step="design">
         <div class="controls">
+          <p class="lede">Design searches for the shortest growth that meets the coverage and domain-size goals. <b>Start</b> lets the networks from ⑤ pick the most promising recipe, runs it in the full twin, retrains on the result and repeats for 20 runs. The chart compares this with picking recipes at random.</p>
           <div class="grid2">
             <label>Coverage goal [%]<input id="goal-cov" type="number" step="0.5" min="50" max="99.9" value="99"></label>
             <label>Domain goal [µm]<input id="goal-d" type="number" step="10" min="20" value="200"></label>
@@ -208,6 +211,7 @@
       <!-- ⑦ Export -->
       <section class="step" data-step="export">
         <div class="controls">
+          <p class="lede">Export downloads what the page uses and produces: the Modelica sources, your project, the twin-run dataset and the benchmark results. The twin is also packaged as an FMU and the zone controller as eFMI, for use in other simulation tools and on embedded hardware.</p>
           <p class="hint">Everything on this page is reproducible from these files and the pinned compiler.</p>
         </div>
         <div class="result"><div class="downloads" id="downloads"></div></div>
