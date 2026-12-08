@@ -1,29 +1,38 @@
 // SPDX-License-Identifier: Apache-2.0
 within CVDLab;
-package Recipes "Recipes for the furnace twin: each sets only what it changes from the defaults"
-
-  // The twin is CVDLab.Examples.TubeCVD (step 1). Its `recipe` component takes:
-  //   Tgrowth [K], ramp [K/min], tAnneal [s], tGrowth [s], FCH4Growth, FH2Growth, FH2Anneal, FAr [sccm], P [Pa]
-  // Defaults: 1308.15 K (1035 °C), 20 K/min, 1800 s anneal, 1800 s growth, 1 sccm CH4, 10 sccm H2, 50 Pa.
+package Recipes "Recipes for the furnace twin: one full recipe, and variants that differ from it only in parameter values"
 
   model Standard "1035 °C, 1 sccm CH4 in 10 sccm H2, 30 min growth"
-    extends CVDLab.Examples.TubeCVD;
+    // The whole recipe. Edit a value here, or in a variant below, and press Simulate.
+    parameter Real growthTemperature = 1035 "Anneal and growth temperature [°C]";
+    parameter Real heatingRamp = 20 "Heating rate from room temperature [K/min]";
+    parameter Real annealTime = 30 "Hold in H2 before growth [min]";
+    parameter Real growthTime = 30 "Growth with CH4 flowing [min]";
+    parameter Real methaneFlow = 1 "CH4 during growth [sccm]";
+    parameter Real hydrogenFlow = 10 "H2 during growth [sccm]";
+    parameter Real annealHydrogenFlow = 10 "H2 during ramp, anneal and cool-down [sccm]";
+    parameter Real argonFlow = 0 "Ar throughout [sccm]";
+    parameter Real pressure = 50 "Tube pressure [Pa]";
+    parameter Real zoneOffset[3] = {0, 0, 0} "Setpoint offset of each heater zone [K]";
+
+    // The furnace twin from step 1, run with this recipe (the twin works in K and s).
+    extends CVDLab.Examples.TubeCVD(recipe(
+      Tgrowth = growthTemperature + 273.15, ramp = heatingRamp, tAnneal = 60*annealTime, tGrowth = 60*growthTime,
+      FCH4Growth = methaneFlow, FH2Growth = hydrogenFlow, FH2Anneal = annealHydrogenFlow, FAr = argonFlow,
+      P = pressure, dTzone = zoneOffset));
     annotation(experiment(StopTime = 9000, Interval = 10));
   end Standard;
 
-  model FastGrowth "1035 °C, 5 sccm CH4, 10 min growth: a full film quickly, with small domains"
-    extends CVDLab.Examples.TubeCVD(recipe(FCH4Growth = 5, tGrowth = 600));
-    annotation(experiment(StopTime = 8000, Interval = 10));
+  model FastGrowth "5 sccm CH4 for 10 min: a full film quickly, with small domains"
+    extends Standard(methaneFlow = 5, growthTime = 10);
   end FastGrowth;
 
-  model LargeDomains "1060 °C, 0.8 sccm CH4 in 27 sccm H2, 135 min growth: large domains, slowly"
-    extends CVDLab.Examples.TubeCVD(recipe(Tgrowth = 1333.15, FCH4Growth = 0.8, FH2Growth = 27, tGrowth = 8100));
-    annotation(experiment(StopTime = 16000, Interval = 10));
+  model LargeDomains "1060 °C, 0.8 sccm CH4 in 27 sccm H2 for 135 min: large domains, slowly"
+    extends Standard(growthTemperature = 1060, methaneFlow = 0.8, hydrogenFlow = 27, growthTime = 135);
   end LargeDomains;
 
-  model LowTemperature "980 °C, otherwise standard: too cold, the film does not close in 30 min"
-    extends CVDLab.Examples.TubeCVD(recipe(Tgrowth = 1253.15));
-    annotation(experiment(StopTime = 9000, Interval = 10));
+  model LowTemperature "980 °C: too cold, the film does not close in 30 min"
+    extends Standard(growthTemperature = 980);
   end LowTemperature;
 
   annotation(Documentation(info = "<html><p>Recipes that step 2 of the page simulates.</p></html>"));
