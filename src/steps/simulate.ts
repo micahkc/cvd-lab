@@ -27,14 +27,16 @@ export function recipeInputs(): Record<string, number> {
 }
 export function setRecipeField(k: string, v: number) { const el = $<HTMLInputElement>(`[data-p="${k}"]`); if (el) el.value = String(v); }
 
-export function modelParameters(r: Record<string, number>, experiment = project.experiment): {parameters: Record<string, number>; tEnd: number; tGrowthStart: number} {
+/** The twin shown in step ①; Simulate always runs it (a failed heater is a zone-health setting under More). */
+export const TWIN_MODEL = 'CVDLab.Examples.StandardRecipe';
+
+export function modelParameters(r: Record<string, number>): {parameters: Record<string, number>; tEnd: number; tGrowthStart: number} {
   const p: Record<string, number> = {
     'recipe.Tgrowth': r.Tgrowth + 273.15, 'recipe.ramp': r.ramp, 'recipe.tAnneal': r.tAnneal * 60, 'recipe.tGrowth': r.tGrowth * 60,
     'recipe.P': r.P, 'recipe.FCH4Growth': r.FCH4Growth, 'recipe.FH2Growth': r.FH2Growth, 'recipe.FH2Anneal': r.FH2Anneal, 'recipe.FAr': r.FAr,
     'recipe.dTzone[1]': r['dTzone[1]'], 'recipe.dTzone[2]': r['dTzone[2]'], 'recipe.dTzone[3]': r['dTzone[3]'], ...thetaOverrides(),
   };
-  // Zone health: ColdZoneFailure sets its own; the form overrides only if changed from 100 %.
-  for (const z of [1, 2, 3]) if (r[`health${z}`] !== 100 || experiment === 'CVDLab.Examples.StandardRecipe') p[`zoneHealth[${z}]`] = r[`health${z}`] / 100;
+  for (const z of [1, 2, 3]) p[`zoneHealth[${z}]`] = r[`health${z}`] / 100;
   const tGrowthStart = (r.Tgrowth + 273.15 - 298.15) / (r.ramp / 60) + r.tAnneal * 60;
   return {parameters: p, tEnd: tGrowthStart + (r.tGrowth + r.tCool) * 60, tGrowthStart};
 }
@@ -73,18 +75,12 @@ export function initSimulate() {
   $('#play').addEventListener('click', () => play());
   $('#scrub').addEventListener('input', e => { play(false); showFrame(+(e.target as HTMLInputElement).value); });
   $('#run').addEventListener('click', runFurnace);
-  for (const b of $$<HTMLButtonElement>('[data-scenario]')) b.addEventListener('click', () => {
-    project.experiment = b.dataset.scenario!;
-    for (const x of $$('[data-scenario]')) x.setAttribute('aria-pressed', String(x === b));
-    $<HTMLInputElement>('[data-p="health3"]').value = project.experiment.endsWith('ColdZoneFailure') ? '35' : '100';
-  });
   requestAnimationFrame(tick);
   refreshKineticsLine();
 }
 
 export function applyRecipeToForm() {
   for (const el of $$<HTMLInputElement>('[data-p]')) if (project.recipe[el.dataset.p!] !== undefined) el.value = String(project.recipe[el.dataset.p!]);
-  for (const x of $$('[data-scenario]')) x.setAttribute('aria-pressed', String((x as HTMLElement).dataset.scenario === project.experiment));
   refreshKineticsLine();
 }
 
@@ -100,11 +96,11 @@ export async function runFurnace() {
   project.recipe = r;
   const {parameters, tEnd} = modelParameters(r);
   running = true; $('#run').textContent = 'Stop';
-  setStatus(`Compiling ${project.experiment.replace('CVDLab.', '')} with Rumoca…`, 'busy');
+  setStatus(`Compiling ${TWIN_MODEL.replace('CVDLab.', '')} with Rumoca…`, 'busy');
   const t0 = performance.now();
   try {
     await sim.ready;
-    furnaceRun = await sim.run(project.experiment, sources(), {tEnd, frame: 30, parameters, keep: KEEP}, {
+    furnaceRun = await sim.run(TWIN_MODEL, sources(), {tEnd, frame: 30, parameters, keep: KEEP}, {
       onStart: res => { furnaceRun = res; setStatus(`Compiled in ${(res.compileMs / 1000).toFixed(1)} s · simulating`, 'busy'); },
       onFrames: res => { furnaceRun = res; frameIndex = res.frames.length - 1; renderFurnace(true); },
     });

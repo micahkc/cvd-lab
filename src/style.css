@@ -49,7 +49,7 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px s
 
 .viewer { position: relative; background: #14161a; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; min-height: 380px; display: flex; flex-direction: column; }
 .scene { flex: 1; min-height: 340px; }
-.overlay { position: absolute; top: 10px; left: 12px; display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--text-secondary); pointer-events: none; text-shadow: 0 1px 2px #000; }
+.overlay { position: absolute; top: 10px; right: 12px; display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--text-secondary); pointer-events: none; text-shadow: 0 1px 2px #000; }
 .overlay b { color: var(--text-primary); font-weight: 600; }
 .playbar { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-top: 1px solid var(--border); background: var(--surface-1); }
 .playbar input[type=range] { flex: 1; accent-color: var(--accent); }
@@ -239,3 +239,8 @@ table.runs tr.hit td { background: #0f2a17; }
   .map-wrap, .tiles { grid-template-columns: 1fr; }
   .topbar { flex-wrap: wrap; }
 }
+
+/* ② Simulate: the 3D furnace spans the step, above the controls and charts */
+.step > .viewer.hero { grid-column: 1 / -1; height: clamp(420px, 56vh, 640px); min-height: 0; }
+.step[data-step="simulate"] > .controls { min-height: 0; position: static; }
+.controls .lede { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-primary); }

@@ -43,6 +43,7 @@
       <!-- ① Model -->
       <section class="step" data-step="model">
         <div class="controls">
+          <p class="lede">This is the furnace twin that every later step runs: a three-zone tube furnace with gas flow, heater control and graphene growth kinetics, all written in Modelica.</p>
           <p class="hint">The twin is <code>Examples.StandardRecipe</code>. Boxes are its components; lines are its <code>connect</code> statements and signal equations. Click a box to open its source.</p>
           <ul class="legend-list" id="diagram-legend"></ul>
           <div class="actions"><a class="button primary next" href="#/simulate">Next → Simulate</a></div>
@@ -52,16 +53,22 @@
 
       <!-- ② Simulate -->
       <section class="step" data-step="simulate">
+        <div class="viewer hero">
+          <div id="scene" class="scene"></div>
+          <div class="overlay" id="overlay"></div>
+          <div class="playbar">
+            <button id="play" aria-label="Play">▶</button>
+            <input id="scrub" type="range" min="0" max="0" step="1" value="0" aria-label="Time">
+            <span id="clock" class="clock">0:00</span>
+            <span id="phase" class="chip">idle</span>
+          </div>
+        </div>
         <div class="controls">
           <div class="grid2">
             <label>Growth T [°C]<input data-p="Tgrowth" type="number" step="5" value="1035"></label>
             <label>Growth [min]<input data-p="tGrowth" type="number" step="5" value="30"></label>
             <label>CH₄ [sccm]<input data-p="FCH4Growth" type="number" step="0.1" value="1"></label>
             <label>H₂ [sccm]<input data-p="FH2Growth" type="number" step="1" value="10"></label>
-          </div>
-          <div class="scenario" role="radiogroup" aria-label="Scenario">
-            <button class="chip-btn" data-scenario="CVDLab.Examples.StandardRecipe" aria-pressed="true">Standard</button>
-            <button class="chip-btn" data-scenario="CVDLab.Examples.ColdZoneFailure" aria-pressed="false">Cold zone failure</button>
           </div>
           <details><summary>More</summary>
             <div class="grid2">
@@ -89,16 +96,6 @@
           <div class="actions"><button id="run" class="primary">Run</button><a class="button next" href="#/compare" hidden>Next → Compare</a></div>
         </div>
         <div class="result">
-          <div class="viewer">
-            <div id="scene" class="scene"></div>
-            <div class="overlay" id="overlay"></div>
-            <div class="playbar">
-              <button id="play" aria-label="Play">▶</button>
-              <input id="scrub" type="range" min="0" max="0" step="1" value="0" aria-label="Time">
-              <span id="clock" class="clock">0:00</span>
-              <span id="phase" class="chip">idle</span>
-            </div>
-          </div>
           <div class="charts" id="furnace-charts"></div>
           <details class="more-charts"><summary>More charts</summary><div class="charts" id="furnace-charts-more"></div></details>
         </div>
@@ -111,6 +108,8 @@
             <label class="dataset"><input type="radio" name="ds" value="rein" checked><b>Rein et al. 2024</b><span>Growth rate on liquid Cu vs CH₄/H₂, 5 temperatures</span></label>
             <label class="dataset"><input type="radio" name="ds" value="li"><b>Li et al. 2010</b><span>Domain size vs time on solid Cu, 2 CH₄ flows</span></label>
           </div>
+          <p class="lede">Compare checks the twin's growth kinetics against measurements from published experiments. <b>Replay data</b> runs the kinetics, with their uncalibrated starting values (the prior), at each experiment's conditions and plots the prediction (dashed) over the measured points.</p>
+          <p class="hint">Filled points are used for calibration in ④; hollow points are held out to test it. The table gives the RMS error on each set. Step ④ fits the kinetics to the filled points and adds its own row.</p>
           <button class="linkish" id="show-provenance">Data ▸</button>
           <p class="hint" id="compare-note"></p>
           <div class="actions"><button id="replay" class="primary">Replay data</button><a class="button next" href="#/calibrate" hidden>Next → Calibrate</a></div>
