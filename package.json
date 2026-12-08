@@ -10,7 +10,10 @@
     "preview": "vite preview --host 0.0.0.0",
     "models": "node scripts/build-model-bundle.mjs",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
-    "benchmark": "node scripts/benchmark.mjs"
+    "benchmark": "node scripts/benchmark.mjs",
+    "test:e2e": "npm run build && playwright test",
+    "exports": "node scripts/build-exports.mjs",
+    "al-benchmark": "node scripts/al-benchmark.mjs --json al-benchmark.json"
   },
   "license": "Apache-2.0",
   "dependencies": {

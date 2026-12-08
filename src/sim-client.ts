@@ -24,6 +24,8 @@ export class Simulator {
         case 'done': p.result!.runMs = data.runMs; this.pending.delete(data.id); p.resolve(p.result); break;
         case 'cancelled': this.pending.delete(data.id); p.reject(new Error('cancelled')); break;
         case 'diagnostics': this.pending.delete(data.id); p.resolve(data.diagnostics); break;
+        case 'session-opened': this.pending.delete(data.id); p.resolve({compileMs: data.compileMs}); break;
+        case 'session-result': this.pending.delete(data.id); p.resolve({values: data.values, runMs: data.runMs}); break;
         case 'error': this.pending.delete(data.id); p.reject(new Error(data.error)); break;
       }
     };
@@ -38,6 +40,19 @@ export class Simulator {
     });
   }
   cancel() { this.worker.postMessage({type: 'cancel'}); }
+  /** Compile a model once into a named session (parameters fixed). */
+  openSession(key: string, model: string, sources: Record<string, string>, parameters: Record<string, number> = {}): Promise<{compileMs: number}> {
+    return this.request({type: 'session-open', key, model, sources, parameters});
+  }
+  /** Reset the session, apply inputs, advance to tEnd and read the named values. */
+  async sessionRound(key: string, inputs: [string, number][], tEnd: number, names: string[]): Promise<{values: Record<string, number>; runMs: number}> {
+    const r: {values: number[]; runMs: number} = await this.request({type: 'session-round', key, inputs, tEnd, names});
+    return {values: Object.fromEntries(names.map((n, i) => [n, r.values[i]])), runMs: r.runMs};
+  }
+  private request(msg: Record<string, unknown>): Promise<any> {
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => { this.pending.set(id, {resolve, reject}); this.worker.postMessage({...msg, id}); });
+  }
   diagnostics(sources: Record<string, string>, path: string): Promise<any[]> {
     const id = this.nextId++;
     return new Promise((resolve, reject) => { this.pending.set(id, {resolve, reject}); this.worker.postMessage({type: 'diagnostics', id, sources, path}); });

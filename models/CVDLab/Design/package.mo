@@ -36,7 +36,7 @@ package Design "Recipe optimization through the growth kinetics: objective, reve
     output Real pCH4b;
     output Real pH2b;
   protected
-    Real kT, A, K, B, C, x, v, z, g, vb, Ab, Kb, Bb, Cb, xb, gb, zb;
+    Real kT, A, K, B, C, x, S, xs, v, z, g, vb, Ab, Kb, Bb, Cb, xb, gb, zb, Sb;
   algorithm
     // forward, identical to Kinetics.edgeVelocity, nucleationRate and saturationDensity
     kT := CVDLab.kB*T;
@@ -45,7 +45,9 @@ package Design "Recipe optimization through the growth kinetics: objective, reve
     B := 10^theta[6]*exp(-theta[7]/kT);
     C := 10^theta[9]*exp(theta[10]/kT);
     x := pCH4*pH2^(-theta[5]);
-    v := A*(x - K);
+    xs := 10^theta[12];
+    S := 1 + x/xs;
+    v := A*(x - K)/S;
     vP := Kinetics.softplus(v, 1e-4);
     z := x/K - 1;
     g := Kinetics.softplus(z, 1e-3);
@@ -53,9 +55,10 @@ package Design "Recipe optimization through the growth kinetics: objective, reve
     Nsat := C*g^theta[11];
     // reverse
     vb := vPb*dsoftplus(v, 1e-4);
-    Ab := vb*(x - K);
-    xb := vb*A;
-    Kb := -vb*A;
+    Ab := vb*(x - K)/S;
+    Sb := -vb*A*(x - K)/S^2;
+    xb := vb*A/S + Sb/xs;
+    Kb := -vb*A/S;
     gb := Jnb*B*theta[8]*g^(theta[8] - 1) + Nsatb*C*theta[11]*g^(theta[11] - 1);
     Bb := Jnb*g^theta[8];
     Cb := Nsatb*g^theta[11];
@@ -352,5 +355,132 @@ iterations. The best start is reported.</li>
 gas transport and the foil's actual temperature).</p></html>"));
   end OptimizeRecipe;
 
-  annotation(Documentation(info = "<html><p>Recipe design through the twin's kinetics.</p></html>"));
+  function multistartSurrogate "surrogateObjective for every start, stacked 4 per start"
+    input Real w[Surrogate.nK*Surrogate.nP];
+    input Real z[:];
+    input Real covTarget;
+    input Real dTarget;
+    input Real tGlo;
+    input Real tGhi;
+    output Real L[div(size(z, 1), 4)];
+    output Real g[size(z, 1)];
+    output Real cov[div(size(z, 1), 4)];
+    output Real d[div(size(z, 1), 4)];
+  protected
+    Real gs[4];
+  algorithm
+    for s in 1:div(size(z, 1), 4) loop
+      (L[s], gs, cov[s], d[s]) := Surrogate.surrogateObjective(w, z[4*s - 3:4*s], covTarget, dTarget, tGlo, tGhi);
+      g[4*s - 3:4*s] := gs;
+    end for;
+  end multistartSurrogate;
+
+  function haltonStarts4 "Starting points in the 4-D unit box: Halton bases 2, 3, 5, 7, kept off the faces"
+    input Integer nStarts;
+    output Real z[4*nStarts];
+  algorithm
+    for s in 1:nStarts loop
+      z[4*s - 3] := 0.05 + 0.9*halton(s, 2);
+      z[4*s - 2] := 0.05 + 0.9*halton(s, 3);
+      z[4*s - 1] := 0.05 + 0.9*halton(s, 5);
+      z[4*s] := 0.05 + 0.9*halton(s, 7);
+    end for;
+  end haltonStarts4;
+
+  function pickBest4 "The start with the lowest objective (4-D recipes)"
+    input Real L[:];
+    input Real z[4*size(L, 1)];
+    input Real cov[size(L, 1)];
+    input Real d[size(L, 1)];
+    output Real Lbest;
+    output Real zBest[4];
+    output Real covBest;
+    output Real dBest;
+  protected
+    Real take;
+  algorithm
+    Lbest := L[1];
+    zBest := z[1:4];
+    covBest := cov[1];
+    dBest := d[1];
+    for s in 2:size(L, 1) loop
+      take := if L[s] < Lbest then 1 else 0;
+      Lbest := Lbest + take*(L[s] - Lbest);
+      covBest := covBest + take*(cov[s] - covBest);
+      dBest := dBest + take*(d[s] - dBest);
+      zBest := {zBest[j] + take*(z[4*s - 4 + j] - zBest[j]) for j in 1:4};
+    end for;
+  end pickBest4;
+
+  model OptimizeRecipeSurrogate "Shortest growth on the learned surrogate: gradients through the networks (mlpInputGradient), Adam, Halton multistart"
+    constant Integer nStarts = 8;
+    constant Integer nW = 1210 "Surrogate.nK*Surrogate.nP (a literal: COMPILER-ISSUES #5)";
+    parameter Real w[nW] = zeros(nW) "Trained ensemble weights (from Surrogate.TrainEnsemble; pass them in)";
+    parameter Real covTarget = 0.99;
+    parameter Real dTarget = 200 "[um]";
+    parameter Real Tlo = 1223.15 "[K]";
+    parameter Real Thi = 1333.15 "[K]";
+    parameter Real logFlo = -1.30103 "log10 CH4 [sccm]";
+    parameter Real logFhi = 1;
+    parameter Real H2lo = 10 "[sccm]";
+    parameter Real H2hi = 40 "[sccm]";
+    parameter Real tGlo = 2 "[min]";
+    parameter Real tGhi = 240 "[min]";
+    parameter Real zStart[4] = {-1, -1, -1, -1} "Extra start (unit box), e.g. the acquired candidate; ignored if negative";
+    parameter Integer iters = 300;
+    parameter Real lr = 0.02;
+    final parameter Real z0[4*nStarts] = startsWith(haltonStarts4(nStarts), zStart) "32 elements: small enough for a function binding";
+    discrete Integer k(start = 0, fixed = true);
+    discrete Real z[4*nStarts](start = z0, each fixed = true);
+    discrete Real m[4*nStarts](each start = 0, each fixed = true);
+    discrete Real v[4*nStarts](each start = 0, each fixed = true);
+    discrete Real g[4*nStarts](each start = 0, each fixed = true);
+    discrete Real L[nStarts](each start = 0, each fixed = true);
+    discrete Real cov[nStarts](each start = 0, each fixed = true);
+    discrete Real d[nStarts](each start = 0, each fixed = true);
+    Real Lbest, zBest[4], covBest, dBest;
+    Real Tgrowth "[K]";
+    Real FCH4 "[sccm]";
+    Real FH2 "[sccm]";
+    Real tGrowth "[min]";
+    Real wallClock(start = 0, fixed = true);
+  protected
+    final parameter Real zLo[4*nStarts] = zeros(4*nStarts);
+    final parameter Real zHi[4*nStarts] = ones(4*nStarts);
+  equation
+    when sample(0, 1) then
+      k = pre(k) + 1;
+      (L, g, cov, d) = multistartSurrogate(w, pre(z), covTarget, dTarget, tGlo, tGhi);
+      (z, m, v) = CVDLab.Learning.adamStep(pre(z), pre(m), pre(v), g, zLo, zHi, k, if k <= iters then 1 else 0, lr);
+    end when;
+    (Lbest, zBest, covBest, dBest) = pickBest4(L, pre(z), cov, d);
+    Tgrowth = Tlo + zBest[1]*(Thi - Tlo);
+    FCH4 = 10^(logFlo + zBest[2]*(logFhi - logFlo));
+    FH2 = H2lo + zBest[3]*(H2hi - H2lo);
+    tGrowth = tGlo + zBest[4]*(tGhi - tGlo);
+    der(wallClock) = 1;
+    annotation(experiment(StopTime = 300, Interval = 5), Documentation(info = "<html>
+<p>Same objective and multistart Adam as <code>OptimizeRecipe</code>, but the prediction is the
+surrogate ensemble's mean and the gradient comes through the networks
+(<code>Surrogate.mlpInputGradient</code>) instead of the physics march. H2 is a design variable
+here.</p></html>"));
+  end OptimizeRecipeSurrogate;
+
+  function startsWith "Replace the last start with z if z is inside the unit box"
+    input Real starts[:];
+    input Real z[4];
+    output Real out[size(starts, 1)];
+  protected
+    Integer n;
+    Real inside;
+  algorithm
+    out := starts;
+    n := size(starts, 1);
+    inside := if min(z) >= 0 then 1 else 0;
+    for j in 1:4 loop
+      out[n - 4 + j] := starts[n - 4 + j] + inside*(z[j] - starts[n - 4 + j]);
+    end for;
+  end startsWith;
+
+  annotation(Documentation(info = "<html><p>Recipe design: through the twin's kinetics (<code>OptimizeRecipe</code>) or through the learned surrogate (<code>OptimizeRecipeSurrogate</code>).</p></html>"));
 end Design;

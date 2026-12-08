@@ -1,67 +1,59 @@
 # CVD Lab
 
-A browser-native digital twin of a three-zone CVD tube furnace growing graphene on copper. The plant, controllers, kinetics, fit losses (with their reverse-mode pullbacks), the residual neural network, the Adam optimizer and the recipe optimizer are all Modelica. Rumoca compiles them in the page, so there is nothing to install. The twin is checked against published measurements, and the error table includes the misses.
+A browser-native digital twin of a three-zone CVD tube furnace growing graphene on copper. The plant, controllers, kinetics, fit losses with their reverse-mode pullbacks, the Adam optimizer, the recipe optimizer, and an ensemble of neural networks trained on twin runs are all Modelica. Rumoca compiles them in the page, so there is nothing to install. The twin is checked against published measurements, and the error tables include the misses.
 
-**Run it live: https://micahkc.github.io/cvd-lab/** (Chrome, Edge or Firefox; the first run compiles the models in the page and takes a few seconds).
+**Run it live: https://micahkc.github.io/cvd-lab/** (Chrome, Edge or Firefox; each step compiles its Modelica in the page, 4–20 s the first time).
+
+## The walkthrough
+
+The page is seven steps. Each does one thing, shows the Modelica behind it in the source pane (editable; **Recompile + rerun** reruns the step), and hands its result to the next. The line under the header shows what later steps will use: the kinetics θ, the twin-run dataset and the surrogate.
+
+| Step | Action | What it shows | Modelica |
+|---|---|---|---|
+| ① Model | – | Component diagram of the twin, generated from its declarations, `connect` statements and signal equations | `Examples.StandardRecipe` |
+| ② Simulate | Run | 3D furnace, zone temperatures, coverage, foil temperature (more under "More charts"), synced hover, process phases shaded | `Furnace.TubeFurnace`, `Kinetics.GrapheneGrowth` |
+| ③ Compare | Replay data | Measured points and the prior's prediction; error table with the prior row | `Validation.ValidateKinetics`, `Validation.ReplayLi2010` |
+| ④ Calibrate | Calibrate | Calibrated curve and error row added; loss fills live; "Use in the twin" | `Learning.rateLoss`, `Learning.adamStep` |
+| ⑤ Learn | Train ensemble, Run 10 more | Parity plots on held-out twin runs, speed, an instant map of the surrogate; click the map to run the full twin there | `Surrogate.mlp`, `Surrogate.TrainEnsemble` |
+| ⑥ Design | Start (cold / reuse; replay / live) | Best verified growth time vs. number of twin runs: active learning, random sampling, the physics-march optimizer; the final recipe card sends it to ② | `Surrogate.acquire`, `Design.OptimizeRecipeSurrogate` |
+| ⑦ Export | Downloads | Modelica sources, project, dataset, benchmarks, the twin as an FMU, the zone controller as eFMI, the Sim2L wrapper | `Control.ZonePID` |
+
+`Ctrl/⌘+Enter` runs the current step's primary action. Steps have URLs (`#/learn`) for demos.
 
 ## Run it
 
 ```sh
 npm install
-npm run dev          # builds the model bundle, serves on :5173
-npm run build        # static site in dist/ (GitHub Pages ready, relative base)
-npm test             # model assertions, gradient checks, validation band, recipe design loop (headless, same WASM compiler)
-node scripts/design-recipe.mjs   # the recipe design loop headless
+npm run dev                  # builds the model bundle, serves on :5173
+npm run build                # static site in dist/ (GitHub Pages, relative base)
+npm test                     # model assertions, gradient checks, error bands, surrogate accuracy (headless, same WASM compiler)
+npm run test:e2e             # browser smoke test (Playwright, headless Chromium) on the built site
 npm run benchmark -- --md BENCHMARK.md --json benchmark.json
+node scripts/generate-twin-runs.mjs   # the 300-run dataset (8 worker threads, ~10 min)
+node scripts/tune-surrogate.mjs       # training length / learning rate on a validation split
+npm run al-benchmark                  # surrogate accuracy + active learning vs random (seeds 1-5, ~25 min)
+npm run exports              # FMU, eFMU and Sim2L zip with the Rumoca CLI
 ```
 
-Headless runs use the same `@cognipilot/rumoca` 0.10.3 WebAssembly build as the browser (`scripts/rumoca-node.mjs`). `node scripts/run.mjs CVDLab.Examples.StandardRecipe 9000 60 coverage foilT` simulates any model from the command line.
+Headless runs use the same `@cognipilot/rumoca` 0.10.3 WebAssembly build as the browser (`scripts/rumoca-node.mjs`). Active-learning twin runs and training rounds use the browser worker's exact session loop, so the same seeds give the same numbers on the page and headless (step ⑥ "Replay recorded" animates the headless run). CI runs `npm test` and the Playwright test before every deploy.
 
-## What is in the page
+## Results
 
-- **Furnace.**
-  - Recipe, zone offsets and heater health, with the kinetics set to the physics prior or to the Rein-calibrated values.
-  - Run compiles the Modelica workspace and streams the 2.6 h process into a 3D view: zones glow by hot-face temperature, gas flows, and the foil turns from copper to graphene grey as coverage rises.
-  - Charts: zone thermocouples against setpoint, heater power, coverage, domain size, partial pressures and foil temperature.
-  - Cost: about 5 s to compile and 9 s to run in Chrome.
-- **Twin vs. Reality.** Rein et al. 2024, with lateral growth rate against CH₄/H₂ at five temperatures.
-  - Calibration uses 1368, 1416 and 1456 K; 1399 and 1433 K are held out.
-  - Three variants are shown in small multiples, each with an ONRT-style error table, the loss history and a provenance drawer that lists the file hashes.
-  - **Calibrate** and **Calibrate + train hybrid** run Adam in Modelica in the page (1,900 iterations in about 1.5 s).
-  - "Use calibrated kinetics in the furnace" passes the fitted θ to the twin.
-- **Recipe design.**
-  - Set a coverage and domain-size goal and limits; **Design recipe** finds the shortest growth (temperature, CH₄ flow, time).
-  - The optimizer is `CVDLab.Design.OptimizeRecipe`: the growth kinetics marched over the growth time, a hand-written reverse-mode gradient through that march, and Adam from eight Halton starts (1,500 iterations, about 3–4 s).
-  - Each proposed recipe then runs through the full furnace twin. When the twin falls short, the next pass moves the optimizer's targets by the shortfall (modifier adaptation). The default goal (99 %, 200 µm) is met on pass 2.
-  - **Load into the furnace** copies the recipe to the Furnace tab and runs it.
-- **Modelica.**
-  - Every file is editable in Monaco, with Rumoca diagnostics.
-  - Edits apply to both tabs.
-  - Projects can be saved in the browser or exported and imported as JSON.
+Full tables, with every number regenerated by `npm run benchmark`, are in [`BENCHMARK.md`](BENCHMARK.md).
 
-## Results (headless benchmark, `BENCHMARK.md`)
-
-| Model | RMS, calibration (µm/s) | RMS, held out (µm/s) |
-|---|---:|---:|
-| Physics prior: DFT/ML-potential barriers (1.51 / 1.87 eV), one anchor point | 0.161 | 0.160 |
-| Calibrated (4 physical parameters, Adam + Modelica pullback) | 0.122 | 0.113 |
-| Hybrid (calibrated + 6-unit residual network) | 0.026 | 0.113 |
-
-- The calibrated growth activation energy is **1.93 eV**; the paper reports 1.9 ± 0.3 eV.
-- **Miss:** the implied etching energy is 2.8 eV against the paper's 2.0 ± 0.1 eV. The linear rate law spends its freedom on the saturation above a ratio of 1.8×10⁻².
-- **Miss:** the hybrid fits the calibration temperatures closely but does not improve the held-out ones. With three training temperatures, the network learns detail it cannot interpolate. Its hyperparameters were not tuned on the held-out set.
-- The pullbacks match central differences to 5e-10 (rate loss), 1.5e-9 (hybrid loss) and 1.8e-10 (recipe objective, through the 400-step growth march).
-
-Recipe design (default goal: 99 % coverage, 200 µm domains, shortest growth; physics-prior kinetics):
-
-| Pass | Recipe found | Predicted by the optimizer | Full twin |
-|---|---|---|---|
-| 1 | 1060 °C, CH₄ 0.50 sccm, 55.6 min | 99.01 %, 200.0 µm | 97.93 %, 192.7 µm |
-| 2 (targets corrected) | 1060 °C, CH₄ 0.41 sccm, 77.0 min | 99.58 %, 207.6 µm | **98.97 %, 200.5 µm** |
-
-- The optimizer's prediction misses the full twin by about 1 point and 4 % on pass 1, because it assumes the foil sits at the setpoint and sees the feed composition. In the twin, the foil runs 7 K below setpoint, the upstream edge is cooler, and CH₄ is consumed along the tube. One correction pass closes the gap.
-- The trade-off the optimizer works with: hotter is faster with fewer nuclei, so the temperature sits at its limit; more CH₄ grows faster but nucleates more, smaller domains, so the CH₄ flow is set by the domain-size goal.
-- The kinetic prefactors are placeholders, so this is the right recipe for this twin, not yet for a real furnace.
+- **Rein et al. 2024** (liquid Cu, 200 mbar): a component test of the kinetics. The rate law is Arrhenius attachment against an H₂-etching equilibrium with a saturation term, v = k(T)(r − K_eq(T))/(1 + r/r_s).
+  - Calibrating two energies, two prefactors and r_s on 1368/1416/1456 K cuts the calibration error from 0.161 to 0.102 µm/s; on the held-out 1399/1433 K it is 0.124 µm/s (prior 0.160).
+  - **E_gr = 1.84 eV** (paper 1.9 ± 0.3) and **E_et = 2.02 eV** (paper 2.0 ± 0.1). The earlier 2.8 eV etching miss came from weighting the etching points with a 0.05 µm/s floor; their stated error bars are ±2 %.
+  - **Miss:** the saturation term does not lower the held-out error (the linear law scores 0.113 held out). The held-out error is limited by scatter between temperatures in the Fig. 4a points.
+- **Li et al. 2010** (solid Cu, low pressure: the twin's own regime): domain size vs time at P_CH₄ = 30 mTorr.
+  - Calibrating the edge-velocity, nucleation and saturation-density prefactors on the 0.2 sccm series fits it to about 6 µm RMS (prior about 85 µm), across the whole pH₂ band allowed by the stated total pressure (H₂ is not stated).
+  - **Miss:** the held-out 0.7 sccm series is off by about 90 µm. Li held P_CH₄ fixed and changed only the flow; the twin's kinetics see partial pressures, so both flows get the same prediction. The flow effect is supply limitation inside the Cu enclosure, which the twin does not model.
+- **Surrogate**: 5 networks (4-12-12-2, tanh) trained by Adam in Modelica on 239 full-twin runs; on 60 held-out runs, coverage RMSE 2.9 points (R² 0.996) and domain-size median error 4.5 %. The coverage target set beforehand (< 1 point) is missed; the domain-size target (< 5 %) is met.
+- **Active learning** (goal: 99 % coverage, 200 µm domains, shortest growth; 20 new twin runs; seeds 1–5):
+  - Random sampling met the goal in 2 of 5 seeds (best 192 min growth).
+  - Active learning from a cold start met it in **5 of 5**, after a median of 13 twin runs (best 116–227 min).
+  - Reusing the 299 stored runs starts from a recipe that already meets it (123 min) and improves it to 116 min.
+  - The physics-march optimizer (gradients through the hand-derived kinetics march, H₂ fixed) finds a much shorter recipe, **76 min in 3 twin runs**. The learned stand-in chooses from a fixed pool of 2000 candidates; the hand-derived one follows gradients to the boundary of the feasible region. "Refine with surrogate gradients" in step ⑥ follows the network's gradient from the best verified recipe.
 
 ## Model (models/CVDLab)
 
@@ -69,35 +61,40 @@ Recipe design (default goal: 99 % coverage, 200 µm domains, shortest growth; ph
 |---|---|
 | `Furnace` | `TubeFurnace`: method of lines; per cell a heater hot face, quartz wall and insulation; radiation along the bore; end losses; an energy-balance output. `Substrate`: quasi-steady foil |
 | `Gas` | MFCs and a quasi-steady plug flow of CH₄/H₂/Ar, with wall heat exchange and carbon uptake |
-| `Kinetics` | Arrhenius edge velocity against an H₂-etching equilibrium, nucleation with capture saturation, extended-moment KJMA coverage, and a parameter vector θ with a source on every entry |
-| `Control` | `ZonePI` (event-free, used by the plant), `ZonePID` (sampled, for embedded export), `HeaterZone`, `RecipeSequencer` |
-| `Learning` | `rateLoss` and `hybridLoss` with hand-written reverse sweeps, the residual network, `adamStep` |
-| `Design` | `growthRates` and `growthRollout` (the growth kinetics at constant conditions, each with its pullback), `recipeObjective`, Halton starts, `OptimizeRecipe` |
-| `Validation` | `ValidateKinetics` (prior / calibrated / hybrid, scored on the held-out split), `GradientCheck` (every pullback), `RolloutCheck` (the optimizer's march against the continuous growth model), and the generated `Rein2024` data package (carries the CSV's SHA-256) |
+| `Kinetics` | Edge velocity (Arrhenius attachment against H₂ etching, with saturation), nucleation with capture saturation, extended-moment KJMA coverage, and θ with a source on every entry. `Parameters.prior` is the **experimental prior** |
+| `Control` | `ZonePI` (event-free, used by the plant), `ZonePID` (sampled, exported as eFMI), `HeaterZone`, `RecipeSequencer` |
+| `Learning` | `rateLoss` with its hand-written reverse sweep, `adamStep` |
+| `Validation` | `ValidateKinetics` (Rein: **DFT prior** and calibrated, held-out split), `ReplayLi2010` (Li: experimental prior and calibrated, with `liLoss` and its pullback through the growth march), `GradientCheck` (every pullback and the network Jacobian against central differences), `RolloutCheck`, and the generated `Rein2024` / `Li2010` data packages (each carries its CSV's SHA-256) |
+| `Design` | `growthRates`, `growthRollout` (each with its pullback), `recipeObjective`, `OptimizeRecipe` (physics march), `OptimizeRecipeSurrogate` (gradients through the networks) |
+| `Surrogate` | `mlp`, `mlpLoss` (backprop), `mlpInputGradient`, the bootstrap ensemble, `acquire` (lower confidence bound over a Halton candidate pool), `TrainEnsemble`, `ActiveLearningStep` (data as inputs: compiled once, rerun every round), and the generated `TwinRuns` data package (CSV hash, hash of the twin packages that produced it, compiler, sampling) |
 | `Examples` | `TubeCVD`, `StandardRecipe`, `ColdZoneFailure` |
 
 Modeling choices:
-- The foil (0.2 J/K per cell, ~1 s time constant), the MFCs (~1 s) and the gas residence time (milliseconds) are far faster than the recipe (hours), so they are quasi-steady. That keeps the integration steps large.
+- The foil (~1 s time constant), the MFCs (~1 s) and the gas residence time (milliseconds) are far faster than the recipe (hours), so they are quasi-steady.
 - Net etching stops growth but does not shrink domains.
-- The saturation domain density rises with carbon supersaturation as (S − 1)^(1/3), the capture-theory exponent for a critical nucleus of one. Its prefactor is set so the standard recipe is unchanged (about 60 domains/mm²). Without this term, CH₄ flow would not affect domain size, and the optimizer would have no trade-off to work with.
-- Twin defaults for solid-Cu LPCVD use Rein's barriers, with prefactors marked **placeholder**.
+- The saturation domain density rises with carbon supersaturation as (S − 1)^(1/3), the capture-theory exponent for a critical nucleus of one; without it CH₄ flow would not affect domain size.
+- The twin's own prefactors are **placeholders** for solid Cu. Step ④ can replace them with the Li-calibrated set (solid Cu, LPCVD) or, for illustration only, the Rein-calibrated set (liquid Cu, 200 mbar); the page labels transferred kinetics.
+
+## Surrogate and active learning
+
+- **Data**: 300 full-twin runs on 4-D Halton recipes (growth T 950–1060 °C, CH₄ 0.05–10 sccm in log, H₂ 10–40 sccm, growth 2–240 min; other settings at the step ② defaults), every 5th held out (`data/twin_runs.csv`, `Surrogate.TwinRuns`). The H₂ floor of 10 sccm keeps CH₄/H₂ ≤ 1: above that the solver's post-event projection fails at the growth onset (`COMPILER-ISSUES.md` #10). One run of 300 failed even with retries and is recorded as failed.
+- **Training**: targets are logit(coverage)/4 and (ln d − 4)/2; each member trains on its own bootstrap sample from its own initialization; 2000 Adam iterations, lr 0.03, chosen on a validation split of the training runs (`scripts/tune-surrogate.mjs`).
+- **Active learning**: each round retrains (warm start) on all runs so far and scores 2000 Halton candidates by the lower confidence bound (mean − 1.5 σ) of the log design objective; the best candidate runs in the full twin. Cold start: 5 random runs first. Reuse: start from the 299 stored runs. Random sampling and the physics-march optimizer are the baselines. Budget: 20 new twin runs.
+- **Sim2L** (`sim2l/`): a nanoHUB SimTool notebook (`%%yaml` INPUTS/OUTPUTS, papermill `parameters` cell) that runs the twin's FMU with FMPy: recipe in; coverage, domain size and foil temperature out.
 
 ## Data (data/, see PROVENANCE.md)
 
 - **Rein et al. 2024** (ACS Nano 18, 12503; CC-BY): Fig. 4 and Fig. S10, digitized; also radius vs time (S7), H₂ dependence (S1) and the DFT/ML barriers.
-- **Li et al. 2010** (arXiv:1010.3903): domain size vs time, extracted exactly from vector paths. It is not replayed because the arXiv version does not state the H₂ flow.
-- Uncertainty in the fit is max(0.05 µm/s, digitization), because the paper's error bars are not all recoverable.
+- **Li et al. 2010** (arXiv:1010.3903): domain size vs time, extracted exactly from vector paths.
+- The downloaded papers and SI (`data/raw/`) are not in the repository; PROVENANCE.md lists their sources and hashes.
+- Not in the page: Gr-ResQ (recipe → outcome across labs; bulk export and terms to confirm) and furnace logs (need logs from a real furnace).
 
-## Not done yet (from the plan)
+## Not done yet
 
-- Gr-ResQ comparison (5b)
-- furnace-log comparison (5c) and the synthetic hidden furnace
-- growth-rate surrogate trained against the detailed kinetics
-- eFMI/FMU export
-- WebGPU training
-- DynaCert certificate
-- Playwright tests in the repo (the browser was checked by a script during development)
+- Gr-ResQ comparison and furnace-log comparison (data needed)
+- WebGPU training; DynaCert certificate
+- Loading progress per model during compile (the status line shows elapsed seconds instead)
 
 ## Rumoca issues met
 
-See `COMPILER-ISSUES.md`. Each issue has a minimal repro and the workaround used here.
+See `COMPILER-ISSUES.md`: each issue has a minimal repro and the workaround used here. None has been filed upstream.

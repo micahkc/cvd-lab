@@ -1,0 +1,88 @@
+{
+  "rule": "lowest validation coverage RMSE; the cheapest configuration within 0.05 points of it is chosen",
+  "results": [
+    {
+      "iters": 2000,
+      "lr": 0.02,
+      "lambda": 0.00001,
+      "fit": {
+        "coverageRmsePoints": 2.019546962229068,
+        "domainMedianRelErr": 0.011783290730740914
+      },
+      "validation": {
+        "coverageRmsePoints": 2.68443674742843,
+        "domainMedianRelErr": 0.01674623315030055
+      }
+    },
+    {
+      "iters": 2000,
+      "lr": 0.03,
+      "lambda": 0.00001,
+      "fit": {
+        "coverageRmsePoints": 1.992579125871238,
+        "domainMedianRelErr": 0.012788584316180462
+      },
+      "validation": {
+        "coverageRmsePoints": 2.346901021711504,
+        "domainMedianRelErr": 0.018801648794312453
+      }
+    },
+    {
+      "iters": 4000,
+      "lr": 0.01,
+      "lambda": 0.00001,
+      "fit": {
+        "coverageRmsePoints": 1.189079003271317,
+        "domainMedianRelErr": 0.009405219907659523
+      },
+      "validation": {
+        "coverageRmsePoints": 2.757037039501062,
+        "domainMedianRelErr": 0.02221196189687258
+      }
+    },
+    {
+      "iters": 4000,
+      "lr": 0.02,
+      "lambda": 0.00001,
+      "fit": {
+        "coverageRmsePoints": 2.8677372068577647,
+        "domainMedianRelErr": 0.021476352761065076
+      },
+      "validation": {
+        "coverageRmsePoints": 2.774818709991312,
+        "domainMedianRelErr": 0.022122652736146886
+      }
+    },
+    {
+      "iters": 4000,
+      "lr": 0.03,
+      "lambda": 0.00001,
+      "fit": {
+        "coverageRmsePoints": 2.1120569427283855,
+        "domainMedianRelErr": 0.012328389178105859
+      },
+      "validation": {
+        "coverageRmsePoints": 2.3160003366686643,
+        "domainMedianRelErr": 0.018765876387783598
+      }
+    },
+    {
+      "iters": 8000,
+      "lr": 0.01,
+      "lambda": 0.00001,
+      "fit": {
+        "coverageRmsePoints": 2.035352175132787,
+        "domainMedianRelErr": 0.011077362466425544
+      },
+      "validation": {
+        "coverageRmsePoints": 3.033199361406037,
+        "domainMedianRelErr": 0.018846229150116467
+      }
+    }
+  ],
+  "chosen": {
+    "iters": 2000,
+    "lr": 0.03,
+    "lambda": 0.00001
+  }
+}

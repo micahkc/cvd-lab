@@ -13,6 +13,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,7 +21,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Model assertions, gradient checks and the error bands gate the deploy (headless, same WASM build)
+      - run: npm test
       - run: npm run build
+      # Browser smoke test on the built site
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

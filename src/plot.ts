@@ -6,7 +6,8 @@ export interface Series {
   x: ArrayLike<number>;
   y: ArrayLike<number>;
   color: string;
-  kind?: 'line' | 'points';
+  kind?: 'line' | 'points' | 'band' | 'step';
+  y2?: ArrayLike<number>; // upper edge for kind 'band' (y is the lower edge)
   dash?: number[];
   err?: ArrayLike<number>;
   hollow?: ArrayLike<boolean>;
@@ -26,6 +27,11 @@ export interface ChartOptions {
   xMax?: number;
   zeroLine?: boolean;
   badge?: string;
+  /** Shaded x ranges behind the data, e.g. process phases. */
+  regions?: {x0: number; x1: number; label: string}[];
+  /** Called with the hovered x (or undefined) so other charts can follow. */
+  onHover?: (x: number | undefined) => void;
+  yLog?: boolean;
 }
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -89,16 +95,19 @@ export class Chart {
         this.hoverX = this.xr[0] + (px - l) / (r.width - l - rr) * (this.xr[1] - this.xr[0]);
       }
       this.draw();
+      this.opts.onHover?.(this.hoverX);
     });
-    this.canvas.addEventListener('pointerleave', () => { this.hoverX = undefined; this.draw(); });
+    this.canvas.addEventListener('pointerleave', () => { this.hoverX = undefined; this.draw(); this.opts.onHover?.(undefined); });
   }
 
   setSeries(series: Series[]) { this.series = series; this.renderLegend(); this.draw(); }
   setCursor(x: number | undefined) { this.cursor = x; this.draw(); }
+  /** Show the hover line and tooltip at x (driven by another chart). */
+  setHover(x: number | undefined) { this.hoverX = x; this.draw(); }
   setOptions(o: Partial<ChartOptions>) { Object.assign(this.opts, o); this.draw(); }
 
   private renderLegend() {
-    const shown = this.series.filter(s => s.legend !== false);
+    const shown = this.series.filter(s => s.legend !== false && s.kind !== 'band');
     this.legendEl.replaceChildren(...(shown.length < 2 ? [] : shown.map(s => {
       const item = document.createElement('span');
       item.className = 'legend-item';
@@ -115,13 +124,14 @@ export class Chart {
   private ranges() {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const s of this.series) for (let i = 0; i < s.x.length; i++) {
-      const x = s.x[i], y = s.y[i], e = s.err?.[i] ?? 0;
+      const x = s.x[i], y = s.y[i], e = s.err?.[i] ?? 0, y2 = s.y2?.[i] ?? y;
       if (!isFinite(x) || !isFinite(y)) continue;
       x0 = Math.min(x0, x); x1 = Math.max(x1, x);
-      y0 = Math.min(y0, y - e); y1 = Math.max(y1, y + e);
+      y0 = Math.min(y0, y - e, isFinite(y2) ? y2 : y); y1 = Math.max(y1, y + e, isFinite(y2) ? y2 : y);
     }
     if (!isFinite(x0)) { x0 = 0; x1 = 1; y0 = 0; y1 = 1; }
     if (this.opts.zeroLine) { y0 = Math.min(y0, 0); y1 = Math.max(y1, 0); }
+    if (this.opts.yLog) { y0 = Math.log10(Math.max(y0, 1e-12)); y1 = Math.log10(Math.max(y1, 1e-12)); }
     const pad = (y1 - y0) * 0.06 || 1;
     this.xr = [this.opts.xMin ?? x0, this.opts.xMax ?? x1];
     this.yr = [this.opts.yMin ?? y0 - pad, this.opts.yMax ?? y1 + pad];
@@ -139,7 +149,9 @@ export class Chart {
     const {l, r, t, b} = this.box;
     const pw = W - l - r, ph = H - t - b;
     const X = (x: number) => l + (x - this.xr[0]) / (this.xr[1] - this.xr[0] || 1) * pw;
-    const Y = (y: number) => t + (1 - (y - this.yr[0]) / (this.yr[1] - this.yr[0] || 1)) * ph;
+    const lg = (y: number) => this.opts.yLog ? Math.log10(Math.max(y, 1e-12)) : y;
+    const Y = (y: number) => t + (1 - (lg(y) - this.yr[0]) / (this.yr[1] - this.yr[0] || 1)) * ph;
+    const Yt = (v: number) => t + (1 - (v - this.yr[0]) / (this.yr[1] - this.yr[0] || 1)) * ph;
     const grid = css('--grid'), axis = css('--text-secondary'), surface = css('--surface-1');
     g.font = '11px ui-sans-serif, system-ui, sans-serif';
     g.lineWidth = 1;
@@ -148,9 +160,17 @@ export class Chart {
     const yt = niceTicks(this.yr[0], this.yr[1], Math.max(2, Math.floor(ph / 32))), yf = this.opts.yFormat ?? tickFmt(yt);
     for (const v of yt) {
       g.strokeStyle = v === 0 && this.opts.zeroLine ? axis : grid;
-      g.beginPath(); g.moveTo(l, Math.round(Y(v)) + 0.5); g.lineTo(l + pw, Math.round(Y(v)) + 0.5); g.stroke();
-      g.fillText(yf(v), l - 6, Y(v));
+      g.beginPath(); g.moveTo(l, Math.round(Yt(v)) + 0.5); g.lineTo(l + pw, Math.round(Yt(v)) + 0.5); g.stroke();
+      g.fillText(this.opts.yLog ? fmt(10 ** v) : yf(v), l - 6, Yt(v));
     }
+    for (const rg of this.opts.regions ?? []) {
+      const a = Math.max(l, X(rg.x0)), z = Math.min(l + pw, X(rg.x1));
+      if (z <= a) continue;
+      g.fillStyle = css('--region'); g.fillRect(a, t, z - a, ph);
+      g.fillStyle = axis; g.textAlign = 'left'; g.textBaseline = 'top';
+      if (z - a > g.measureText(rg.label).width + 8) g.fillText(rg.label, a + 4, t + 2);
+    }
+    g.fillStyle = axis;
     g.textAlign = 'center'; g.textBaseline = 'top';
     const xt = niceTicks(this.xr[0], this.xr[1], Math.max(2, Math.floor(pw / 80))), xf = this.opts.xFormat ?? tickFmt(xt);
     for (const v of xt) {
@@ -166,7 +186,22 @@ export class Chart {
     g.beginPath(); g.rect(l, t - 4, pw, ph + 8); g.clip();
     for (const s of this.series) {
       g.strokeStyle = s.color;
-      if (s.kind === 'points') {
+      if (s.kind === 'band') {
+        g.globalAlpha = 0.18; g.fillStyle = s.color; g.beginPath();
+        let started = false;
+        for (let i = 0; i < s.x.length; i++) { if (!isFinite(s.y[i])) continue; started ? g.lineTo(X(s.x[i]), Y(s.y[i])) : g.moveTo(X(s.x[i]), Y(s.y[i])); started = true; }
+        for (let i = s.x.length - 1; i >= 0; i--) if (isFinite(s.y2![i])) g.lineTo(X(s.x[i]), Y(s.y2![i]));
+        g.closePath(); g.fill(); g.globalAlpha = 1;
+      } else if (s.kind === 'step') {
+        g.lineWidth = 2; g.setLineDash(s.dash ?? []); g.beginPath();
+        let pen = false, py = 0;
+        for (let i = 0; i < s.x.length; i++) {
+          if (!isFinite(s.y[i])) { pen = false; continue; }
+          if (!pen) g.moveTo(X(s.x[i]), Y(s.y[i])); else { g.lineTo(X(s.x[i]), Y(py)); g.lineTo(X(s.x[i]), Y(s.y[i])); }
+          pen = true; py = s.y[i];
+        }
+        g.stroke(); g.setLineDash([]);
+      } else if (s.kind === 'points') {
         for (let i = 0; i < s.x.length; i++) {
           const x = X(s.x[i]), y = Y(s.y[i]), e = s.err?.[i];
           if (e) { g.lineWidth = 1; g.beginPath(); g.moveTo(x, Y(s.y[i] - e)); g.lineTo(x, Y(s.y[i] + e)); g.stroke(); }
@@ -197,7 +232,7 @@ export class Chart {
     marker(this.hoverX, axis);
     const rows: string[] = [];
     for (const s of this.series) {
-      if (!s.x.length) continue;
+      if (!s.x.length || s.kind === 'band') continue;
       let best = 0, d = Infinity;
       for (let i = 0; i < s.x.length; i++) { const dd = Math.abs(s.x[i] - this.hoverX); if (dd < d) { d = dd; best = i; } }
       if (s.kind === 'points' && Math.abs(X(s.x[best]) - X(this.hoverX)) > 12) continue;

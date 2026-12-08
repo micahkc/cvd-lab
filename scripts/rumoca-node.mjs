@@ -62,3 +62,53 @@ export function last(result, name) {
   if (!s) throw new Error(`No variable ${name}`);
   return s[s.length - 1];
 }
+
+/**
+ * A compiled interactive session that can be rerun with new inputs (set inputs, reset, advance):
+ * compile once, run many. Returns {round(inputs, tEnd, names) -> {name: value}, free()}.
+ */
+export async function openSession(model, parameters = {}) {
+  const r = await loadCompiler();
+  const ws = await workspaceSources();
+  const t0 = performance.now();
+  const s = silence(() => {
+    r.sync_workspace_sources(JSON.stringify(ws));
+    return r.WasmSimulationSession.withInteractiveConfiguration(`model CVDRun\n  extends ${model};\nend CVDRun;\n`, 'CVDRun',
+      JSON.stringify({dt: 1, solver: 'auto', atol: 1e-6, rtol: 1e-4, initial_inputs: [], execution_policy: 'auto', parameters}));
+  });
+  const compileMs = performance.now() - t0;
+  return {
+    compileMs,
+    round(inputs, tEnd, names) {
+      silence(() => { s.reset(); s.set_inputs(JSON.stringify(inputs)); s.advance_to(tEnd); });
+      return Object.fromEntries(names.map(n => [n, s.get(n)]));
+    },
+    free() { s.free(); },
+  };
+}
+
+/**
+ * Run a model exactly as the browser worker does (interactive session, advance frame by frame), so
+ * results match the page bit for bit. Returns {time, series: {name: number[]}, compileMs, runMs}.
+ */
+export async function runLikeBrowser(model, {tEnd, frame, parameters = {}, keep}) {
+  const r = await loadCompiler();
+  const ws = await workspaceSources();
+  const t0 = performance.now();
+  const s = silence(() => {
+    r.sync_workspace_sources(JSON.stringify(ws));
+    return r.WasmSimulationSession.withInteractiveConfiguration(`model CVDRun\n  extends ${model};\nend CVDRun;\n`, 'CVDRun',
+      JSON.stringify({dt: frame, solver: 'auto', atol: 1e-6, rtol: 1e-4, initial_inputs: [], execution_policy: 'auto', parameters}));
+  });
+  const compileMs = performance.now() - t0;
+  try {
+    const all = JSON.parse(s.variable_names());
+    const names = keep ? all.filter(n => keep.some(k => n === k || n.startsWith(k + '['))) : all;
+    const time = [], series = Object.fromEntries(names.map(n => [n, []]));
+    const read = () => { time.push(s.time()); for (const n of names) series[n].push(s.get(n) ?? NaN); };
+    read();
+    const t1 = performance.now();
+    for (let t = frame; t <= tEnd + 1e-9; t += frame) { silence(() => s.advance_to(Math.min(t, tEnd))); read(); }
+    return {time, series, compileMs, runMs: performance.now() - t1};
+  } finally { s.free(); }
+}

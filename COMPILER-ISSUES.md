@@ -97,6 +97,38 @@ equation
 ```
 Error: `ToDae: unsupported Flat semantic owner multi-output equation: a receiving tuple slot must receive one whole function result`. Separate scalars (`Real r1, r2, r3;`) work. MLS §8.3.1 allows any component reference in the output list.
 
+## 10. Post-event algebraic projection rejects a numerically zero residual
+
+Found 2026-12-07 while building the surrogate dataset. Not filed; logged here for discussion.
+
+Repro (cvd_web, headless): simulate `CVDLab.Examples.StandardRecipe` with `recipe.Tgrowth = 1333.15`, `recipe.FCH4Growth = 10`, `recipe.FH2Growth = 10` up to 60 s after growth starts (`tEnd = 4905 + 60`, `dt = 30`):
+
+```
+algebraic projection did not establish coordinate convergence: worst scaled residual row=321
+target=growth.pH2[2] value=-3.556183e-17 ratio=...
+```
+
+- The failure comes 5-60 s after CH4 switches on, while nucleation (about 1e5 /mm2/min) saturates and coverage runs to 1.
+- Whether a run fails depends on the output interval `dt`. The same recipe with `tGrowth = 5 min` and a different `tEnd` completed. So it depends on the step and event sequence, not on the physics.
+- The reported residual (-3.6e-17) is zero to machine precision. The scaled tolerance appears to be derived from a near-zero row scale. Other failures name `growth.v[i]` with large values right at the CH4 step event (e.g. `value=-2.2e2`, `ratio=1.06e10`).
+- Only the default solver exists in the npm build (`rk45` fails the same way; `bdf`, `radau` and others are not compiled in).
+- Workarounds in CVD Lab: the surrogate's recipe space keeps CH4/H2 <= 1 (H2 10-40 sccm), where failures are rare, and `scripts/generate-twin-runs.mjs` retries a failed run with a different output interval and records any run that still fails.
+
+## 11. Compile time of large parameter arrays bound to expressions
+
+Found 2026-12-07 building `Surrogate.TrainEnsemble` (five networks, 1210 weights, Adam state 4 x 1210). Not filed.
+
+- `final parameter Real lo[1210] = fill(-wBound, 1210)` with `wBound` a parameter adds about 25 s to session creation; `fill(-20, 1210)` adds nothing.
+- Parameters bound to function calls look evaluated once per element: `parameter Real Xpool[8000] = poolFeatures(2000, 301)` took 8 minutes and then hit `RuntimeError: unreachable`.
+- 2380 top-level `input`s add about 14 s over the same arrays as parameters.
+- A model with the 4 x 1210 Adam state and 2380 data parameters takes about 10 s to compile; an Adam iteration then takes 4 ms.
+
+Workarounds: literal bounds; data packages written pre-padded so parameters bind to package constants directly; the candidate pool is generated inside the acquisition function; active learning compiles one session with inputs and reuses it (`set_inputs`, `reset`).
+
+## 12. Single-file diagnostics: false errors on size()-dependent function outputs
+
+`lsp_diagnostics(text)` on a package file (workspace synced without that file) reports `unevaluable array dimensions for 'L': dimension expression could not be evaluated: div(size(z, 1), 3)` and similar for every function whose output is sized from an input (`output Real v[size(T, 1)]`), 50 errors over the shipped workspace. The same functions compile and simulate. With the file also present in the workspace, every file instead reports `Duplicate class ... with non-identical definition` (see #9). The source pane subtracts the shipped file's diagnostics so only errors introduced by an edit are shown.
+
 ## 8. Performance
 
 - **Sessions on models with no continuous states fall back to the interpreter.** *Fixed upstream-first on branch `fix-session-no-continuous-states` (commit cabe02747, local only). The `auto` policy's `NoContinuousStates` refusal in `rumoca-solver` was left over from before zero-state models had a compiled host; it is removed.* The receipt reads `{"engine":"interpreter","refusal":"no_continuous_states"}`. For `ValidateKinetics` (discrete Adam updates only) the interpreter is about 25× slower: 400 iterations took 8.4 s against 0.34 s. Adding `der(wallClock) = 1` makes the session pick `wasm_program`. `simulate_model` (batch) was fast either way.

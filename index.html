@@ -5,166 +5,217 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CVD Lab · graphene furnace twin in Modelica</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%224%22 fill=%22%23e76624%22/%3E%3C/svg%3E">
-  <meta name="description" content="Browser-native digital twin of a CVD tube furnace growing graphene on copper. Physics, calibration, training and validation in Modelica, compiled by Rumoca.">
+  <meta name="description" content="Browser-native digital twin of a CVD tube furnace growing graphene on copper. Physics, calibration, a learned surrogate and active learning, all in Modelica compiled by Rumoca.">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="logo" aria-hidden="true"></span><strong>CVD Lab</strong><span class="subtitle">graphene on Cu · Modelica twin compiled by Rumoca in your browser</span></div>
-    <nav class="tabs" role="tablist">
-      <button role="tab" data-tab="furnace" aria-selected="true">Furnace</button>
-      <button role="tab" data-tab="twin">Twin vs. Reality</button>
-      <button role="tab" data-tab="design">Recipe design</button>
-      <button role="tab" data-tab="editor">Modelica</button>
+    <div class="brand"><span class="logo" aria-hidden="true"></span><strong>CVD Lab</strong></div>
+    <nav class="stepper" id="stepper" aria-label="Steps">
+      <a href="#/model" data-step="model"><i>1</i>Model</a>
+      <a href="#/simulate" data-step="simulate"><i>2</i>Simulate</a>
+      <a href="#/compare" data-step="compare"><i>3</i>Compare</a>
+      <a href="#/calibrate" data-step="calibrate"><i>4</i>Calibrate</a>
+      <a href="#/learn" data-step="learn"><i>5</i>Learn</a>
+      <a href="#/design" data-step="design"><i>6</i>Design</a>
+      <a href="#/export" data-step="export"><i>7</i>Export</a>
     </nav>
-    <div class="project">
-      <button id="save" title="Save the project in this browser">Save</button>
-      <button id="export" title="Download the project as JSON">Export</button>
-      <label class="button" title="Load a project JSON">Import<input id="import" type="file" accept="application/json" hidden></label>
-      <button id="reset" title="Discard edits and restore the shipped project">Reset</button>
-    </div>
-    <div id="status" class="status" role="status">Loading Rumoca…</div>
+    <details class="menu" id="project-menu">
+      <summary>Project</summary>
+      <div class="menu-body">
+        <button id="save">Save in this browser</button>
+        <button id="export">Download project JSON</button>
+        <label class="button">Import project JSON<input id="import" type="file" accept="application/json" hidden></label>
+        <button id="reset">Reset to the shipped project</button>
+      </div>
+    </details>
+    <span class="version" id="version" title="Compiler build used for every run on this page">Rumoca …</span>
   </header>
 
-  <main>
-    <section id="tab-furnace" class="tab-panel">
-      <div class="furnace-top">
-        <div class="viewer">
-          <div id="scene" class="scene"></div>
-          <div class="overlay" id="overlay"></div>
-          <div class="playbar">
-            <button id="play" aria-label="Play">▶</button>
-            <input id="scrub" type="range" min="0" max="0" step="1" value="0" aria-label="Time">
-            <span id="clock" class="clock">0:00</span>
-            <span id="phase" class="chip">idle</span>
-          </div>
+  <div class="statebar">
+    <div class="chips" id="chips"></div>
+    <div class="pipeline" id="pipeline"></div>
+    <div id="status" class="status" role="status">Loading the Rumoca compiler…</div>
+  </div>
+
+  <main class="workspace" id="workspace">
+    <div class="steps">
+
+      <!-- ① Model -->
+      <section class="step" data-step="model">
+        <div class="controls">
+          <p class="hint">The twin is <code>Examples.StandardRecipe</code>. Boxes are its components; lines are its <code>connect</code> statements and signal equations. Click a box to open its source.</p>
+          <ul class="legend-list" id="diagram-legend"></ul>
+          <div class="actions"><a class="button primary next" href="#/simulate">Next → Simulate</a></div>
         </div>
-        <aside class="controls">
-          <div class="field-row">
-            <label>Experiment
-              <select id="experiment">
-                <option value="CVDLab.Examples.StandardRecipe">Standard recipe</option>
-                <option value="CVDLab.Examples.ColdZoneFailure">Cold zone failure (zone 3 at 35 %)</option>
-              </select>
-            </label>
-            <button id="run" class="primary">Run</button>
+        <div class="result"><div class="diagram" id="diagram"></div></div>
+      </section>
+
+      <!-- ② Simulate -->
+      <section class="step" data-step="simulate">
+        <div class="controls">
+          <div class="grid2">
+            <label>Growth T [°C]<input data-p="Tgrowth" type="number" step="5" value="1035"></label>
+            <label>Growth [min]<input data-p="tGrowth" type="number" step="5" value="30"></label>
+            <label>CH₄ [sccm]<input data-p="FCH4Growth" type="number" step="0.1" value="1"></label>
+            <label>H₂ [sccm]<input data-p="FH2Growth" type="number" step="1" value="10"></label>
           </div>
-          <fieldset><legend>Recipe</legend>
+          <div class="scenario" role="radiogroup" aria-label="Scenario">
+            <button class="chip-btn" data-scenario="CVDLab.Examples.StandardRecipe" aria-pressed="true">Standard</button>
+            <button class="chip-btn" data-scenario="CVDLab.Examples.ColdZoneFailure" aria-pressed="false">Cold zone failure</button>
+          </div>
+          <details><summary>More</summary>
             <div class="grid2">
-              <label>Growth T [°C]<input data-p="Tgrowth" type="number" step="5" value="1035"></label>
               <label>Ramp [K/min]<input data-p="ramp" type="number" step="1" value="20"></label>
               <label>H₂ anneal [min]<input data-p="tAnneal" type="number" step="5" value="30"></label>
-              <label>Growth [min]<input data-p="tGrowth" type="number" step="5" value="30"></label>
-              <label>Cool-down shown [min]<input data-p="tCool" type="number" step="5" value="45"></label>
-              <label>Pressure [Pa]<input data-p="P" type="number" step="5" value="50"></label>
-              <label>CH₄ [sccm]<input data-p="FCH4Growth" type="number" step="0.1" value="1"></label>
-              <label>H₂ growth [sccm]<input data-p="FH2Growth" type="number" step="1" value="10"></label>
-              <label>H₂ anneal [sccm]<input data-p="FH2Anneal" type="number" step="1" value="10"></label>
+              <label>H₂ during anneal [sccm]<input data-p="FH2Anneal" type="number" step="1" value="10"></label>
               <label>Ar [sccm]<input data-p="FAr" type="number" step="10" value="0"></label>
+              <label>Pressure [Pa]<input data-p="P" type="number" step="5" value="50"></label>
+              <label>Cool-down shown [min]<input data-p="tCool" type="number" step="5" value="45"></label>
             </div>
-          </fieldset>
-          <fieldset><legend>Zones</legend>
-            <div class="grid3">
-              <span class="hint">offset [K]</span><span class="hint">offset [K]</span><span class="hint">offset [K]</span>
+            <div class="grid3 zones">
+              <span class="hint">zone 1 offset [K]</span><span class="hint">zone 2</span><span class="hint">zone 3</span>
               <input data-p="dTzone[1]" type="number" step="1" value="0" aria-label="Zone 1 offset">
               <input data-p="dTzone[2]" type="number" step="1" value="0" aria-label="Zone 2 offset">
               <input data-p="dTzone[3]" type="number" step="1" value="0" aria-label="Zone 3 offset">
-              <span class="hint">health [%]</span><span class="hint">health [%]</span><span class="hint">health [%]</span>
+              <span class="hint">health [%]</span><span></span><span></span>
               <input data-p="health1" type="number" step="5" min="0" max="100" value="100" aria-label="Zone 1 health">
               <input data-p="health2" type="number" step="5" min="0" max="100" value="100" aria-label="Zone 2 health">
               <input data-p="health3" type="number" step="5" min="0" max="100" value="100" aria-label="Zone 3 health">
             </div>
-          </fieldset>
-          <fieldset><legend>Kinetics</legend>
-            <label class="radio"><input type="radio" name="kin" value="prior" checked> Physics prior (literature barriers, placeholder prefactors)</label>
-            <label class="radio"><input type="radio" name="kin" value="calibrated" disabled> Calibrated to Rein 2024 <span class="hint" id="kin-cal-hint">(run Twin vs. Reality first)</span></label>
-            <details><summary>Parameters and sources</summary><table class="params" id="params"></table></details>
-          </fieldset>
+            <details><summary>Kinetic parameters and sources</summary><table class="params" id="params"></table></details>
+          </details>
+          <p class="kinetics-line" id="kinetics-line"></p>
           <div class="summary" id="summary"></div>
-        </aside>
-      </div>
-      <div class="charts" id="furnace-charts"></div>
-    </section>
+          <div class="actions"><button id="run" class="primary">Run</button><a class="button next" href="#/compare" hidden>Next → Compare</a></div>
+        </div>
+        <div class="result">
+          <div class="viewer">
+            <div id="scene" class="scene"></div>
+            <div class="overlay" id="overlay"></div>
+            <div class="playbar">
+              <button id="play" aria-label="Play">▶</button>
+              <input id="scrub" type="range" min="0" max="0" step="1" value="0" aria-label="Time">
+              <span id="clock" class="clock">0:00</span>
+              <span id="phase" class="chip">idle</span>
+            </div>
+          </div>
+          <div class="charts" id="furnace-charts"></div>
+          <details class="more-charts"><summary>More charts</summary><div class="charts" id="furnace-charts-more"></div></details>
+        </div>
+      </section>
 
-    <section id="tab-twin" class="tab-panel" hidden>
-      <div class="twin-head">
-        <div>
-          <h2>Twin vs. Reality</h2>
-          <p class="lede">Replay published measurements through the same compiled Modelica model, report the error, and keep calibration targets apart from held-out checks. Modeled on Ocean Web's ONR Tumblehome comparison.</p>
+      <!-- ③ Compare and ④ Calibrate share the validation result -->
+      <section class="step" data-step="compare">
+        <div class="controls">
+          <div class="datasets" role="radiogroup" aria-label="Dataset">
+            <label class="dataset"><input type="radio" name="ds" value="rein" checked><b>Rein et al. 2024</b><span>Growth rate on liquid Cu vs CH₄/H₂, 5 temperatures</span></label>
+            <label class="dataset"><input type="radio" name="ds" value="li"><b>Li et al. 2010</b><span>Domain size vs time on solid Cu, 2 CH₄ flows</span></label>
+          </div>
+          <button class="linkish" id="show-provenance">Data ▸</button>
+          <p class="hint" id="compare-note"></p>
+          <div class="actions"><button id="replay" class="primary">Replay data</button><a class="button next" href="#/calibrate" hidden>Next → Calibrate</a></div>
         </div>
-        <div class="datasets" role="radiogroup" aria-label="Dataset">
-          <label class="dataset active"><input type="radio" name="ds" checked> <b>Rein et al. 2024</b><span>Lateral growth rate on liquid Cu vs CH₄/H₂, 5 temperatures, 62 points</span></label>
-          <label class="dataset off"><input type="radio" name="ds" disabled> <b>Li et al. 2010</b><span>Domain size vs time. Not replayed: the arXiv version gives no H₂ flow, which the rate law needs.</span></label>
-          <label class="dataset off"><input type="radio" name="ds" disabled> <b>Gr-ResQ</b><span>Recipe → outcome across labs. Planned (bulk export and terms to confirm).</span></label>
-          <label class="dataset off"><input type="radio" name="ds" disabled> <b>Furnace logs</b><span>Zone thermocouples vs setpoints. Needs logs from a Birck/MMRL furnace.</span></label>
-        </div>
-      </div>
-      <div class="twin-actions">
-        <button id="calibrate" class="primary">Calibrate</button>
-        <button id="train">Calibrate + train hybrid</button>
-        <label class="check"><input type="checkbox" data-variant="prior" checked> Physics prior</label>
-        <label class="check"><input type="checkbox" data-variant="cal" checked> Calibrated</label>
-        <label class="check"><input type="checkbox" data-variant="hyb" checked> Hybrid</label>
-        <button id="use-cal" disabled>Use calibrated kinetics in the furnace</button>
-        <span id="twin-status" class="hint"></span>
-      </div>
-      <div class="legend shared" aria-label="Legend">
-        <span class="legend-item"><span class="swatch dot" style="background:var(--data);border-color:var(--data)"></span>Measured, calibration temperature</span>
-        <span class="legend-item"><span class="swatch dot" style="background:var(--surface-1);border-color:var(--data)"></span>Measured, held out</span>
-        <span class="legend-item"><span class="swatch" style="border-color:var(--series-1);border-top-style:dashed"></span>Physics prior</span>
-        <span class="legend-item"><span class="swatch" style="border-color:var(--series-2)"></span>Calibrated</span>
-        <span class="legend-item"><span class="swatch" style="border-color:var(--series-3)"></span>Hybrid</span>
-        <span class="hint">Error bars: uncertainty used in the fit. Hover a panel for values.</span>
-      </div>
-      <div class="multiples" id="multiples"></div>
-      <div class="twin-bottom">
-        <div>
-          <h3>Error table</h3>
-          <table class="errors" id="errors"></table>
-          <table class="errors" id="quantities"></table>
-          <p class="hint" id="errors-note"></p>
-        </div>
-        <div id="loss-chart"></div>
-      </div>
-      <details class="provenance" id="provenance"><summary>Data provenance</summary><div id="provenance-body"></div></details>
-    </section>
+        <div class="result" data-slot="validation"></div>
+      </section>
 
-    <section id="tab-design" class="tab-panel" hidden>
-      <div class="twin-head">
-        <div>
-          <h2>Recipe design</h2>
-          <p class="lede">Find the shortest growth step that reaches a coverage and domain-size goal. The optimizer is Modelica (<code>CVDLab.Design.OptimizeRecipe</code>): the growth kinetics marched over the growth time, a hand-written reverse-mode gradient, and Adam from eight Halton starts. Each proposed recipe then runs through the full furnace twin, and the next pass corrects the optimizer's targets by the twin's shortfall.</p>
+      <section class="step" data-step="calibrate">
+        <div class="controls">
+          <p class="hint" id="calibrate-what"></p>
+          <div class="loss-slot" id="loss-slot"></div>
+          <p class="hint" id="twin-status"></p>
+          <button id="use-cal" disabled>Use in the twin</button>
+          <div class="actions"><button id="calibrate" class="primary">Calibrate</button><a class="button next" href="#/learn" hidden>Next → Learn</a></div>
         </div>
-      </div>
-      <div class="design-controls">
-        <label>Coverage goal [%]<input id="goal-cov" type="number" step="0.5" min="50" max="99.9" value="99"></label>
-        <label>Domain goal [µm]<input id="goal-d" type="number" step="10" min="20" value="200"></label>
-        <label>Max growth T [°C]<input id="goal-tmax" type="number" step="5" max="1080" value="1060"></label>
-        <label>Max growth time [min]<input id="goal-tgmax" type="number" step="10" value="240"></label>
-        <button id="design" class="primary">Design recipe</button>
-        <button id="design-load" disabled>Load into the furnace</button>
-        <span id="design-status" class="hint"></span>
-      </div>
-      <p class="hint">Held at the Furnace tab's values: H₂ during growth, Ar, pressure, ramp and anneal, and the kinetics choice. Copper melts at 1085 °C.</p>
-      <div class="twin-bottom">
-        <div>
-          <h3>Passes</h3>
-          <table class="errors" id="design-table"></table>
-          <p class="hint" id="design-note"></p>
-        </div>
-        <div id="design-chart"></div>
-      </div>
-    </section>
+        <div class="result" data-slot="validation"></div>
+      </section>
 
-    <section id="tab-editor" class="tab-panel" hidden>
-      <div class="editor-layout">
-        <nav class="files" id="files" aria-label="Modelica files"></nav>
-        <div class="editor-main">
-          <div class="editor-bar"><span id="editor-path"></span><span id="editor-diag" class="hint"></span><button id="revert-file">Revert file</button></div>
-          <div id="monaco" class="monaco"></div>
-        </div>
+      <div id="validation" class="validation">
+        <div class="legend shared" id="val-legend"></div>
+        <div class="multiples" id="multiples"></div>
+        <table class="errors" id="errors"></table>
+        <table class="errors" id="quantities"></table>
+        <p class="hint" id="errors-note"></p>
+        <details class="provenance" id="provenance"><summary>Data provenance</summary><div id="provenance-body"></div></details>
       </div>
-      <p class="hint">Edits apply to every run (Furnace and Twin vs. Reality). The whole stack is here: plant, controller, kinetics, losses with their reverse-mode pullbacks, and Adam.</p>
-    </section>
+
+      <!-- ⑤ Learn -->
+      <section class="step" data-step="learn">
+        <div class="controls">
+          <p class="hint" id="dataset-line"></p>
+          <p class="hint" id="learn-status"></p>
+          <fieldset><legend>Instant map</legend>
+            <label>H₂ [sccm] <output id="map-h2-v"></output><input type="range" id="map-h2" min="10" max="40" step="1" value="10"></label>
+            <label>Growth time [min] <output id="map-tg-v"></output><input type="range" id="map-tg" min="2" max="240" step="1" value="60"></label>
+            <div class="seg" role="radiogroup" aria-label="Map quantity">
+              <button class="chip-btn" data-map="cov" aria-pressed="true">Coverage</button>
+              <button class="chip-btn" data-map="d" aria-pressed="false">Domain size</button>
+              <button class="chip-btn" data-map="sd" aria-pressed="false">Spread</button>
+            </div>
+            <p class="hint">Click the map to run the full twin there.</p>
+          </fieldset>
+          <div class="actions"><button id="train" class="primary">Train ensemble</button><button id="more10" disabled>Run 10 more</button><a class="button next" href="#/design" hidden>Next → Design</a></div>
+        </div>
+        <div class="result">
+          <div class="tiles" id="learn-tiles"></div>
+          <div class="charts two" id="parity"></div>
+          <div class="map-wrap">
+            <figure class="chart"><figcaption><span class="chart-title" id="map-title">Surrogate map</span><span class="legend" id="map-legend"></span></figcaption>
+              <div class="map-canvas"><canvas id="map"></canvas><div class="tooltip" id="map-tip"></div></div></figure>
+            <div id="learn-loss"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ⑥ Design -->
+      <section class="step" data-step="design">
+        <div class="controls">
+          <div class="grid2">
+            <label>Coverage goal [%]<input id="goal-cov" type="number" step="0.5" min="50" max="99.9" value="99"></label>
+            <label>Domain goal [µm]<input id="goal-d" type="number" step="10" min="20" value="200"></label>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Start">
+            <button class="chip-btn" data-start="cold" aria-pressed="true">Cold start</button>
+            <button class="chip-btn" data-start="reuse" aria-pressed="false">Reuse stored runs</button>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Speed">
+            <button class="chip-btn" data-speed="replay" aria-pressed="true">Replay recorded</button>
+            <button class="chip-btn" data-speed="live" aria-pressed="false" title="20 full-twin runs and 15–20 training rounds in this page; the session compiles once (about a minute)">Live (≈10–15 min)</button>
+          </div>
+          <p class="hint" id="design-status"></p>
+          <div class="recipe-card" id="recipe-card" hidden></div>
+          <button id="refine" hidden title="Design.OptimizeRecipeSurrogate: Adam through the networks (mlpInputGradient) from the best verified recipe, then one twin run">Refine with surrogate gradients</button>
+          <details><summary>Physics-march optimizer (reference)</summary>
+            <p class="hint">Gradient through the kinetics march, then twin verification with target correction (<code>Design.OptimizeRecipe</code>). H₂ fixed at the Simulate value; kinetics as chosen in ④.</p>
+            <button id="physics-design">Run physics-march optimizer</button>
+            <table class="errors" id="design-table"></table>
+          </details>
+          <div class="actions"><button id="design" class="primary">Start</button><a class="button next" href="#/export" hidden>Next → Export</a></div>
+        </div>
+        <div class="result">
+          <div id="al-chart"></div>
+          <table class="errors runs" id="al-runs"></table>
+        </div>
+      </section>
+
+      <!-- ⑦ Export -->
+      <section class="step" data-step="export">
+        <div class="controls">
+          <p class="hint">Everything on this page is reproducible from these files and the pinned compiler.</p>
+        </div>
+        <div class="result"><div class="downloads" id="downloads"></div></div>
+      </section>
+    </div>
+
+    <aside class="source" id="source">
+      <div class="source-bar">
+        <button id="source-toggle" aria-expanded="true" title="Show or hide the Modelica source">Source</button>
+        <details class="files-menu"><summary id="editor-path">…</summary><nav class="files" id="files" aria-label="Modelica files"></nav></details>
+        <span id="editor-diag" class="hint"></span>
+        <button id="revert-file" title="Discard edits to this file">Revert</button>
+      </div>
+      <div id="monaco" class="monaco"></div>
+      <div class="source-foot" id="source-foot" hidden><span class="hint">Edited: the steps that use this file are marked.</span><button id="rerun" class="primary">Recompile + rerun</button></div>
+    </aside>
   </main>
   <script type="module" src="/src/main.ts"></script>
 </body>

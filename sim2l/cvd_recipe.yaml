@@ -1,0 +1,43 @@
+# Inputs and outputs of the CVD Lab Sim2L (the same blocks as in cvd_recipe.ipynb)
+INPUTS:
+  Tgrowth:
+    type: Number
+    description: Growth temperature
+    units: degC
+    value: 1035
+    min: 950
+    max: 1060
+  FCH4:
+    type: Number
+    description: CH4 flow during growth
+    units: sccm
+    value: 1.0
+    min: 0.05
+    max: 10
+  FH2:
+    type: Number
+    description: H2 flow during growth
+    units: sccm
+    value: 10
+    min: 10
+    max: 40
+  tGrowth:
+    type: Number
+    description: Growth time with CH4
+    units: min
+    value: 30
+    min: 2
+    max: 240
+OUTPUTS:
+  coverage:
+    type: Number
+    description: Final graphene coverage of the foil (mean of the foil cells)
+    units: '%'
+  domainSize:
+    type: Number
+    description: Mean equivalent-circle domain diameter at the end of growth
+    units: um
+  foilTGrowth:
+    type: Number
+    description: Mean foil temperature during growth (below the setpoint)
+    units: degC

@@ -11,6 +11,8 @@ export type WorkerRequest =
   | {type: 'run'; id: number; model: string; sources: Record<string, string>; tEnd: number; frame: number;
       parameters: Record<string, number>; keep?: string[]}
   | {type: 'cancel'}
+  | {type: 'session-open'; id: number; key: string; model: string; sources: Record<string, string>; parameters: Record<string, number>}
+  | {type: 'session-round'; id: number; key: string; inputs: [string, number][]; tEnd: number; names: string[]}
   | {type: 'diagnostics'; id: number; sources: Record<string, string>; path: string};
 
 const post = (m: unknown) => (self as unknown as Worker).postMessage(m);
@@ -63,6 +65,25 @@ async function run(m: Extract<WorkerRequest, {type: 'run'}>) {
   } finally { session.free(); }
 }
 
+// Sessions compiled once and rerun with new inputs (set inputs, reset, advance): active learning.
+const sessions = new Map<string, InstanceType<Rumoca['WasmSimulationSession']>>();
+function openSession(m: Extract<WorkerRequest, {type: 'session-open'}>) {
+  sync(m.sources);
+  sessions.get(m.key)?.free();
+  const t0 = performance.now();
+  const s = quiet(() => rumoca!.WasmSimulationSession.withInteractiveConfiguration(`model CVDRun\n  extends ${m.model};\nend CVDRun;\n`, 'CVDRun',
+    JSON.stringify({dt: 1, solver: 'auto', atol: 1e-6, rtol: 1e-4, initial_inputs: [], execution_policy: 'auto', parameters: m.parameters})));
+  sessions.set(m.key, s);
+  post({type: 'session-opened', id: m.id, compileMs: performance.now() - t0});
+}
+function sessionRound(m: Extract<WorkerRequest, {type: 'session-round'}>) {
+  const s = sessions.get(m.key);
+  if (!s) throw new Error(`no session ${m.key}`);
+  const t0 = performance.now();
+  quiet(() => { s.reset(); s.set_inputs(JSON.stringify(m.inputs)); s.advance_to(m.tEnd); });
+  post({type: 'session-result', id: m.id, values: m.names.map(n => s.get(n) ?? NaN), runMs: performance.now() - t0});
+}
+
 self.onmessage = async ({data}: MessageEvent<WorkerRequest>) => {
   try {
     if (data.type === 'init') {
@@ -73,9 +94,15 @@ self.onmessage = async ({data}: MessageEvent<WorkerRequest>) => {
       cancelled++;
     } else if (data.type === 'run') {
       await run(data);
+    } else if (data.type === 'session-open') {
+      openSession(data);
+    } else if (data.type === 'session-round') {
+      sessionRound(data);
     } else if (data.type === 'diagnostics') {
-      sync(data.sources);
-      const raw = quiet(() => rumoca!.lsp_diagnostics(data.sources[data.path]));
+      // The file under check must not also be in the workspace, or it is reported as a duplicate class (COMPILER-ISSUES #9).
+      const {[data.path]: text, ...others} = data.sources;
+      sync(others);
+      const raw = quiet(() => rumoca!.lsp_diagnostics(text));
       post({type: 'diagnostics', id: data.id, diagnostics: JSON.parse(raw)});
     }
   } catch (error) {

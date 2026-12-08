@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 within CVDLab;
 package Kinetics "Graphene nucleation and growth on copper"
-  constant Integer nTheta = 11 "Length of the kinetic parameter vector";
+  constant Integer nTheta = 12 "Length of the kinetic parameter vector";
 
   function softplus "Smooth max(z, 0) with width w"
     input Real z;
@@ -34,8 +34,14 @@ package Kinetics "Graphene nucleation and growth on copper"
     input Real pH2 "[Pa]";
     input Real theta[:];
     output Real v;
+  protected
+    Real x;
   algorithm
-    v := 10^theta[1]*exp(-theta[2]/(CVDLab.kB*T))*(drivingRatio(pCH4, pH2, theta) - equilibriumRatio(T, theta));
+    x := drivingRatio(pCH4, pH2, theta);
+    v := 10^theta[1]*exp(-theta[2]/(CVDLab.kB*T))*(x - equilibriumRatio(T, theta))/(1 + x/10^theta[12]);
+    annotation(Documentation(info = "<html><p>v = k(T) (x - Keq(T)) / (1 + x/xs): Arrhenius attachment against an
+H2 etching equilibrium, levelling off once the driving ratio x passes xs (edge sites saturate,
+as in a Langmuir-Hinshelwood law). Etching (x = 0) is unaffected by xs.</p></html>"));
   end edgeVelocity;
 
   function supersaturation "Carbon supersaturation S - 1 = x/Keq - 1, smoothed to stay positive"
@@ -80,10 +86,13 @@ package Kinetics "Graphene nucleation and growth on copper"
     constant Real logNsat0 = -3.82 "theta[9] log10 saturation-density prefactor [1/mm2] (placeholder: ~50 domains/mm2 at 1035 C, CH4/H2 = 0.1)";
     constant Real ENsat = 1.3 "theta[10] saturation-density energy [eV]; density falls with T (placeholder)";
     constant Real pSat = 0.3333 "theta[11] supersaturation order of the saturation density [-] (placeholder: the exponent of Venables capture theory, N ~ (F/D)^(i/(i+2)) with critical nucleus i = 1; not measured for Cu)";
-    constant Real prior[nTheta] = {logKv0, Ev, logKeq0, Eeq, aH, logJ0, En, nJ, logNsat0, ENsat, pSat}
-      "Physics prior: literature barriers and placeholder prefactors, no fitting";
+    constant Real logXs = 3 "theta[12] log10 saturation ratio of the edge velocity [-] (placeholder: no saturation for solid Cu; Rein et al. 2024 liquid-Cu rates level off above a ratio of about 1.5e-2, see the Rein-calibrated set)";
+    constant Real prior[nTheta] = {logKv0, Ev, logKeq0, Eeq, aH, logJ0, En, nJ, logNsat0, ENsat, pSat, logXs}
+      "Experimental prior: measured apparent energies (Rein 2024) and placeholder prefactors, no fitting";
     annotation(Documentation(info = "<html>
-<p>The kinetic parameter vector <code>theta</code>. Each entry's description names its source:
+<p>The kinetic parameter vector <code>theta</code>. <code>prior</code> is the <b>experimental
+prior</b> (apparent energies measured by Rein et al.); <code>Validation.ValidateKinetics</code>
+also has a <b>DFT prior</b> built from the ML-potential barriers. Each entry's description names its source:
 <b>literature</b> (with citation), <b>DFT/ML potential</b>, <b>fitted</b> (with the dataset)
 or <b>placeholder</b>. Barriers from your own MD/DFT results go here; the Twin vs. Reality panel
 then shows how well they predict experiment.</p></html>"));
@@ -132,7 +141,7 @@ then shows how well they predict experiment.</p></html>"));
 give the KJMA coverage 1 - exp(-pi M2). Nucleation runs at the extended rate J and stops as the
 nuclei density approaches the capture-limited saturation density, which rises with the carbon
 supersaturation (more CH4: more, smaller domains). Edge velocity follows
-Arrhenius attachment against an H2 etching equilibrium. Net etching (v &lt; 0) stops growth but
+Arrhenius attachment against an H2 etching equilibrium, with saturation at high driving ratio. Net etching (v &lt; 0) stops growth but
 does not shrink domains in this version.</p></html>"));
   end GrapheneGrowth;
 
