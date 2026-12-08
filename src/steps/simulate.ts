@@ -52,7 +52,7 @@ export function selectRecipe(model: string, keepForm = false) {
 
 function renderRecipeState() {
   if (running) $('#run').textContent = requestKey() === runningKey ? 'Stop' : 'Simulate this instead';
-  for (const b of $$<HTMLElement>('.recipe-card')) b.setAttribute('aria-checked', String(b.dataset.model === project.experiment));
+  for (const b of $$<HTMLElement>('#recipes .recipe-card')) b.setAttribute('aria-checked', String(b.dataset.model === project.experiment));
   const e = edits();
   $('#recipe-edits').innerHTML = e.length
     ? `Changed from <code>${short(project.experiment)}</code>: ${e.map(fieldName).join(', ')} · <button class="linkish" id="reset-recipe">reset</button>`
@@ -106,7 +106,7 @@ export function initSimulate() {
   $('#scrub').addEventListener('input', e => { play(false); showFrame(+(e.target as HTMLInputElement).value); });
   $('#run').addEventListener('click', runFurnace);
   $('#recipes').innerHTML = RECIPES.map(m => `<button class="recipe-card" role="radio" data-model="${m}"><b>${m.split('.').at(-1)!.replace(/([a-z])([A-Z])/g, '$1 $2')}</b><span>${recipeDescription(m)}</span></button>`).join('');
-  for (const b of $$<HTMLButtonElement>('.recipe-card')) b.addEventListener('click', () => selectRecipe(b.dataset.model!));
+  for (const b of $$<HTMLButtonElement>('#recipes .recipe-card')) b.addEventListener('click', () => selectRecipe(b.dataset.model!));
   for (const el of $$<HTMLInputElement>('[data-p]')) el.addEventListener('input', renderRecipeState);
   requestAnimationFrame(tick);
   refreshKineticsLine();
