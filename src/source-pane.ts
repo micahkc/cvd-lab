@@ -3,25 +3,31 @@
 import {$, $$, project, shippedSources, sim, sources, changed} from './app';
 
 /** Files each step's models depend on (for "modified" marks and diagnostics badges). */
+const TWIN = ['Examples', 'Furnace', 'Gas', 'Control', 'Kinetics', 'Interfaces', 'CVDLab/package.mo'];
+/** Files each step depends on (an edit to one marks the step as modified). */
 export const STEP_FILES: Record<string, string[]> = {
-  model: ['Examples'],
-  simulate: ['Examples', 'Furnace', 'Gas', 'Control', 'Kinetics', 'Interfaces', 'CVDLab/package.mo'],
+  model: TWIN,
+  simulate: ['Recipes', ...TWIN],
   compare: ['Validation', 'Learning', 'Kinetics'],
   calibrate: ['Validation', 'Learning', 'Kinetics', 'Design'],
   learn: ['Surrogate'],
   design: ['Surrogate', 'Design', 'Examples', 'Kinetics'],
   export: ['Control', 'Examples'],
 };
+/** Files the code pane offers on each step: ① the twin itself, ② only the recipes. */
+const STEP_MENU: Record<string, string[]> = {...STEP_FILES, simulate: ['Recipes']};
+const inList = (path: string, list: string[]) => list.some(k => path === k || path.startsWith(`CVDLab/${k}/`));
+let stepNow: () => string = () => 'model';
 /** Where the source pane opens for each step. */
 export const STEP_SOURCE: Record<string, string | undefined> = {
-  model: 'Examples.StandardRecipe', compare: 'Validation.ValidateKinetics',
+  model: 'Examples.TubeCVD', compare: 'Validation.ValidateKinetics',
   calibrate: 'Learning.rateLoss', learn: 'Surrogate.mlp', design: 'Surrogate.acquire', export: 'Control.ZonePID',
 };
 
 /** The class the source pane shows for a step; Simulate shows the selected recipe. */
 export const sourceFor = (step: string) => step === 'simulate' ? project.experiment : STEP_SOURCE[step];
 
-const fileUses = (path: string, step: string) => STEP_FILES[step].some(k => path === k || path.startsWith(`CVDLab/${k}/`));
+const fileUses = (path: string, step: string) => inList(path, STEP_FILES[step]);
 
 type Editor = typeof import('./editor');
 let editorMod: Editor | undefined;
@@ -50,6 +56,7 @@ async function ensureEditor(): Promise<Editor> {
       },
       diagnostics: path => newDiagnostics(path),
       onDiagnostics: (path, errors) => badge(path, errors),
+      visible: path => inList(path, STEP_MENU[stepNow()] ?? []),
     });
     editorMod = m;
     return m;
@@ -67,6 +74,7 @@ export async function openSource(qualified: string) {
 }
 
 export function initSourcePane(currentStep: () => string, rerun: () => void) {
+  stepNow = currentStep;
   const pane = $('#source');
   const collapsed = localStorage.getItem('cvd-lab-source') === 'collapsed' || innerWidth < 1100;
   pane.classList.toggle('collapsed', collapsed);

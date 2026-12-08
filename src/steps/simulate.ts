@@ -51,6 +51,7 @@ export function selectRecipe(model: string, keepForm = false) {
 }
 
 function renderRecipeState() {
+  if (running) $('#run').textContent = requestKey() === runningKey ? 'Stop' : 'Simulate this instead';
   for (const b of $$<HTMLElement>('.recipe-card')) b.setAttribute('aria-checked', String(b.dataset.model === project.experiment));
   const e = edits();
   $('#recipe-edits').innerHTML = e.length
@@ -104,13 +105,8 @@ export function initSimulate() {
   $('#play').addEventListener('click', () => play());
   $('#scrub').addEventListener('input', e => { play(false); showFrame(+(e.target as HTMLInputElement).value); });
   $('#run').addEventListener('click', runFurnace);
-  $('#recipes').innerHTML = RECIPES.map(m => `<button class="recipe-card" role="radio" data-model="${m}"><b>${m.split('.').at(-1)!.replace(/([a-z])([A-Z])/g, '$1 $2')}</b><span>${recipeDescription(m).replace(/^[^:]*:\s*/, '')}</span></button>`).join('');
-  // Clicking a recipe runs it (stopping a run in progress), so the result shown is always the selected recipe's.
-  for (const b of $$<HTMLButtonElement>('.recipe-card')) b.addEventListener('click', async () => {
-    if (running) { sim.cancel(); await inFlight; }
-    selectRecipe(b.dataset.model!);
-    runFurnace();
-  });
+  $('#recipes').innerHTML = RECIPES.map(m => `<button class="recipe-card" role="radio" data-model="${m}"><b>${m.split('.').at(-1)!.replace(/([a-z])([A-Z])/g, '$1 $2')}</b><span>${recipeDescription(m)}</span></button>`).join('');
+  for (const b of $$<HTMLButtonElement>('.recipe-card')) b.addEventListener('click', () => selectRecipe(b.dataset.model!));
   for (const el of $$<HTMLInputElement>('[data-p]')) el.addEventListener('input', renderRecipeState);
   requestAnimationFrame(tick);
   refreshKineticsLine();
@@ -130,9 +126,20 @@ export function refreshKineticsLine() {
 }
 
 let inFlight: Promise<void> | undefined;
-/** Run the selected recipe; while a run is going, this stops it. */
-export function runFurnace(): Promise<void> {
-  if (running) { sim.cancel(); return inFlight ?? Promise.resolve(); }
+let runningKey = '';
+const requestKey = () => JSON.stringify([project.experiment, recipeInputs(), project.edits]);
+/**
+ * Simulate the selected recipe. While a run is going: the same request stops it; a different recipe or
+ * changed fields replace it, so the button never leaves an older recipe's result on screen.
+ */
+export async function runFurnace(): Promise<void> {
+  if (running) {
+    const replace = requestKey() !== runningKey;
+    sim.cancel();
+    await inFlight;
+    if (!replace) return;
+  }
+  runningKey = requestKey();
   inFlight = runNow();
   return inFlight;
 }
@@ -147,6 +154,11 @@ async function runNow() {
   const {parameters, tEnd} = modelParameters(r);
   const changedFields = edits();
   $('#run-label').innerHTML = `Running <code>${short(model)}</code>${changedFields.length ? ` with your changes (${changedFields.map(fieldName).join(', ')})` : ''}`;
+  // The view only ever shows the newest simulation: drop the previous result before this one starts.
+  play(false); furnaceRun = undefined; frameIndex = 0;
+  for (const c of charts) c.setSeries([]);
+  $('#summary').innerHTML = ''; $('#overlay').innerHTML = '';
+  const scrub = $<HTMLInputElement>('#scrub'); scrub.max = '0'; scrub.value = '0'; $('#clock').textContent = '0:00';
   running = true; $('#run').textContent = 'Stop';
   setStatus(`Compiling ${short(model)} with Rumoca…`, 'busy');
   const t0 = performance.now();
@@ -166,7 +178,7 @@ async function runNow() {
     const msg = String((e as Error).message ?? e);
     setStatus(msg === 'cancelled' ? 'Stopped' : msg.slice(0, 400), msg === 'cancelled' ? '' : 'error');
     $('#run-label').innerHTML = $('#run-label').innerHTML.replace(/^Running/, msg === 'cancelled' ? 'Stopped' : 'Failed:');
-  } finally { running = false; $('#run').textContent = 'Run'; }
+  } finally { running = false; $('#run').textContent = 'Simulate'; }
 }
 
 function at(name: string, i = frameIndex) { const k = furnaceRun?.index.get(name); return k === undefined ? NaN : furnaceRun!.frames[i][k]; }

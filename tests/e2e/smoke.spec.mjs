@@ -10,10 +10,18 @@ test('simulate, then calibrate: the page compiles and runs Modelica end to end',
   await expect(page.locator('#version')).toContainText('Rumoca 0.10.3');
   // The furnace runs on load: wait for the run to finish and the coverage chart to fill.
   await expect(page.locator('#summary')).toContainText('%', {timeout: 300_000});
-  await expect(page.locator('#run')).toHaveText('Run', {timeout: 300_000});
+  await expect(page.locator('#run')).toHaveText('Simulate', {timeout: 300_000});
   await expect(page.locator('#stepper a[data-step=simulate]')).toHaveClass(/done/);
   const coverage = Number((await page.locator('#summary .stat b').first().textContent()).replace(/[^\d.]/g, ''));
   expect(coverage).toBeGreaterThan(50);
+  await expect(page.locator('#run-label')).toContainText('Result of Recipes.Standard');
+
+  // Another recipe: the view switches to the new simulation and its result differs.
+  await page.locator('[data-model="CVDLab.Recipes.LowTemperature"]').click();
+  await page.locator('#run').click();
+  await expect(page.locator('#run-label')).toContainText('Result of Recipes.LowTemperature', {timeout: 300_000});
+  const cold = Number((await page.locator('#summary .stat b').first().textContent()).replace(/[^\d.]/g, ''));
+  expect(cold).toBeLessThan(coverage - 10);
 
   await page.goto('#/compare');
   await page.locator('#replay').click();

@@ -12,6 +12,8 @@ export interface EditorApi {
   setEdit(path: string, text: string | undefined): void;
   diagnostics(path: string): Promise<any[]>;
   onDiagnostics(path: string, errors: number): void;
+  /** Whether the file menu lists this file on the current step. */
+  visible(path: string): boolean;
 }
 
 let api: EditorApi;
@@ -35,7 +37,7 @@ export function mountEditor(a: EditorApi) {
   const label = (p: string) => p === 'CVDLab/package.mo' ? 'CVDLab (package)' : p.replace(/^CVDLab\//, '').replace(/\/package\.mo$/, '/');
   renderFiles = () => {
     document.getElementById('editor-path')!.textContent = label(current) + (api.edits()[current] !== undefined ? ' ●' : '');
-    files.replaceChildren(...paths.map(p => {
+    files.replaceChildren(...paths.filter(p => p === current || api.visible(p)).map(p => {
       const b = document.createElement('button');
       b.textContent = label(p); b.title = p;
       b.className = (p === current ? 'active ' : '') + (api.edits()[p] !== undefined ? 'edited' : '');

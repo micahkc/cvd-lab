@@ -82,25 +82,15 @@ package Examples "Runnable experiments"
     annotation(experiment(StopTime = 9000, Interval = 10));
   end TubeCVD;
 
-  model StandardRecipe "Standard: 1035 °C, 1 sccm CH4 in 10 sccm H2, 30 min growth"
+  model StandardRecipe "1035 C LPCVD recipe: 20 K/min ramp, 30 min H2 anneal, 30 min growth"
     extends TubeCVD;
     annotation(experiment(StopTime = 9000, Interval = 10));
   end StandardRecipe;
 
-  model FastGrowth "Fast: 1035 °C, 5 sccm CH4, 10 min growth (full film quickly, small domains)"
-    extends TubeCVD(recipe(FCH4Growth = 5, tGrowth = 600));
-    annotation(experiment(StopTime = 8000, Interval = 10));
-  end FastGrowth;
-
-  model LargeDomains "Large domains: 1060 °C, 0.8 sccm CH4 in 27 sccm H2, 135 min growth"
-    extends TubeCVD(recipe(Tgrowth = 1333.15, FCH4Growth = 0.8, FH2Growth = 27, tGrowth = 8100));
-    annotation(experiment(StopTime = 16000, Interval = 10));
-  end LargeDomains;
-
-  model LowTemperature "Too cold: 980 °C, otherwise standard (the film does not close in 30 min)"
-    extends TubeCVD(recipe(Tgrowth = 1253.15));
+  model ColdZoneFailure "Zone 3 element at 35 % of rating: the downstream end of the foil runs cold"
+    extends TubeCVD(zoneHealth = {1, 1, 0.35});
     annotation(experiment(StopTime = 9000, Interval = 10));
-  end LowTemperature;
+  end ColdZoneFailure;
 
   annotation(Documentation(info = "<html><p>Runnable experiments.</p></html>"));
 end Examples;

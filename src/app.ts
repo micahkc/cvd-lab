@@ -20,7 +20,7 @@ export interface Project {
 }
 const STORAGE = 'cvd-lab-project-v2';
 const shipped: Record<string, string> = bundle.models;
-const defaults = (): Project => ({version: 2, edits: {}, recipe: {}, experiment: 'CVDLab.Examples.StandardRecipe', kinetics: 'prior', theta: {}});
+const defaults = (): Project => ({version: 2, edits: {}, recipe: {}, experiment: 'CVDLab.Recipes.Standard', kinetics: 'prior', theta: {}});
 export let project: Project = (() => { try { const p = JSON.parse(localStorage.getItem(STORAGE) ?? '{}'); return p.version === 2 ? {...defaults(), ...p} : defaults(); } catch { return defaults(); } })();
 export const setProject = (p: Project) => { project = {...defaults(), ...p}; };
 export const saveProject = () => localStorage.setItem(STORAGE, JSON.stringify(project));

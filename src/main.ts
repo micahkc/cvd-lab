@@ -24,6 +24,7 @@ function show(s: string) {
   if (!STEPS.includes(s)) s = 'model';
   step = s;
   for (const a of $$<HTMLAnchorElement>('#stepper a')) a.setAttribute('aria-current', String(a.dataset.step === s));
+  document.title = `CVD Lab · step ${STEPS.indexOf(s) + 1} of ${STEPS.length}: ${s[0].toUpperCase()}${s.slice(1)}`;
   for (const sec of $$<HTMLElement>('section.step')) sec.hidden = sec.dataset.step !== s;
   const slot = $(`section.step[data-step="${s}"] [data-slot="validation"]`);
   if (slot) slot.append($('#validation'));

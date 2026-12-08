@@ -44,7 +44,7 @@
       <section class="step" data-step="model">
         <div class="controls">
           <p class="lede">This is the furnace twin that every later step runs: a three-zone tube furnace with gas flow, heater control and graphene growth kinetics, all written in Modelica.</p>
-          <p class="hint">The twin is <code>Examples.StandardRecipe</code>. Boxes are its components; lines are its <code>connect</code> statements and signal equations. Click a box to open its source.</p>
+          <p class="hint">The twin is <code>Examples.TubeCVD</code>. Boxes are its components; lines are its <code>connect</code> statements and signal equations. Click a box to open its source. All of the twin's Modelica is editable in the code pane, and step ② runs your edited version.</p>
           <ul class="legend-list" id="diagram-legend"></ul>
           <div class="actions"><a class="button primary next" href="#/simulate">Next → Simulate</a></div>
         </div>
@@ -53,6 +53,14 @@
 
       <!-- ② Simulate -->
       <section class="step" data-step="simulate">
+        <div class="recipe-bar">
+          <p class="lede">Pick a recipe and press <b>Simulate</b>: the twin from ① runs it through heat-up, H₂ anneal, growth with CH₄ and cool-down. Each recipe is a short Modelica model, open in the code pane; edit it there or change the fields under the furnace.</p>
+          <div class="recipe-row">
+            <div class="recipes" role="radiogroup" aria-label="Recipe" id="recipes"></div>
+            <button id="run" class="primary simulate">Simulate</button>
+          </div>
+          <p class="hint" id="recipe-edits"></p>
+        </div>
         <div class="viewer hero">
           <div id="scene" class="scene"></div>
           <div class="run-label" id="run-label">Press Run to simulate the selected recipe</div>
@@ -65,9 +73,6 @@
           </div>
         </div>
         <div class="controls">
-          <p class="lede">Click a recipe to run it: the twin from ① goes through heat-up, H₂ anneal, growth with CH₄ and cool-down. Each recipe is a short Modelica model, open in the code pane. Edit it there or change the fields below, then press <b>Run</b>.</p>
-          <div class="recipes" role="radiogroup" aria-label="Recipe" id="recipes"></div>
-          <p class="hint" id="recipe-edits"></p>
           <div class="grid2">
             <label>Growth T [°C]<input data-p="Tgrowth" type="number" step="5" value="1035"></label>
             <label>Growth [min]<input data-p="tGrowth" type="number" step="5" value="30"></label>
@@ -97,7 +102,7 @@
           </details>
           <p class="kinetics-line" id="kinetics-line"></p>
           <div class="summary" id="summary"></div>
-          <div class="actions"><button id="run" class="primary">Run</button><a class="button next" href="#/compare" hidden>Next → Compare</a></div>
+          <div class="actions"><a class="button next" href="#/compare" hidden>Next → Compare</a></div>
         </div>
         <div class="result">
           <div class="charts" id="furnace-charts"></div>

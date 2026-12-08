@@ -1,10 +1,11 @@
-// The recipes step ② can run: Modelica models in CVDLab.Examples that extend TubeCVD and set recipe
+// The recipes step ② can run: Modelica models in CVDLab.Recipes that extend the twin (Examples.TubeCVD) and set recipe
 // parameters by modification. The form values are read from the current source (with any edits), so
 // the Modelica is the single place a recipe is defined.
 import {sources} from './app';
 
-export const RECIPES = ['StandardRecipe', 'FastGrowth', 'LargeDomains', 'LowTemperature'].map(n => `CVDLab.Examples.${n}`);
+export const RECIPES = ['Standard', 'FastGrowth', 'LargeDomains', 'LowTemperature'].map(n => `CVDLab.Recipes.${n}`);
 
+export const RECIPES_FILE = 'CVDLab/Recipes/package.mo';
 const EXAMPLES = 'CVDLab/Examples/package.mo', CONTROL = 'CVDLab/Control/package.mo';
 const NUM = String.raw`[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?`;
 
@@ -23,7 +24,7 @@ function mods(list: string): Record<string, number | number[]> {
 
 export function recipeDescription(model: string): string {
   const name = model.split('.').at(-1)!;
-  return sources()[EXAMPLES]?.match(new RegExp(String.raw`\bmodel\s+${name}\s+"([^"]*)"`))?.[1] ?? '';
+  return sources()[RECIPES_FILE]?.match(new RegExp(String.raw`\bmodel\s+${name}\s+"([^"]*)"`))?.[1] ?? '';
 }
 
 /** The step-② form values (°C, min, %) that a recipe model defines. */
@@ -32,7 +33,7 @@ export function recipeValues(model: string): Record<string, number> {
   const params = (body: string) => (body.match(/^\s*parameter\b[^;]*;/gm) ?? []).join('\n').replace(/"[^"]*"/g, '');
   const seqDefaults = mods(params(block(src[CONTROL] ?? '', 'block', 'RecipeSequencer')));
   const tube = mods((block(src[EXAMPLES] ?? '', 'model', 'TubeCVD').match(/parameter\s+Real\s+zoneHealth\[3\]\s*=\s*\{[^}]*\}/) ?? [''])[0]);
-  const ext = block(src[EXAMPLES] ?? '', 'model', model.split('.').at(-1)!).match(/extends\s+TubeCVD\s*(\(([\s\S]*?)\))?\s*;/)?.[2] ?? '';
+  const ext = block(src[RECIPES_FILE] ?? '', 'model', model.split('.').at(-1)!).match(/extends\s+(?:[\w.]+\.)?TubeCVD\s*(\(([\s\S]*?)\))?\s*;/)?.[2] ?? '';
   const recipeMods = mods(ext.match(/recipe\s*\(([^)]*)\)/)?.[1] ?? '');
   const topMods = mods(ext.replace(/recipe\s*\([^)]*\)/, ''));
   const r = {...seqDefaults, ...recipeMods} as Record<string, number | number[]>;

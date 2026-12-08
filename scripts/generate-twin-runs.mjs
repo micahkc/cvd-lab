@@ -5,7 +5,7 @@ import {Worker, isMainThread, parentPort, workerData} from 'node:worker_threads'
 import {readFile, writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
-import {join} from 'node:path';
+import {join, resolve as resolvePath} from 'node:path';
 import {haltonPoint, recipeFromUnit, featuresOf, toTargets, SPACE, KEYS, DATASET_SIZE, HELD_OUT_EVERY, FIXED} from '../src/surrogate-space.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -20,7 +20,8 @@ if (!isMainThread) {
     const recipe = recipeFromUnit(haltonPoint(i));
     parentPort.postMessage({i, recipe, out: await runTwin(recipe)});
   });
-} else {
+} else if (process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // Only when run directly: importing this module (the tests do, for twinModelsSha) must not regenerate the dataset.
   const args = process.argv.slice(2);
   const opt = (k, d) => { const j = args.indexOf(k); return j >= 0 ? args[j + 1] : d; };
   if (!args.includes('--package-only')) {
